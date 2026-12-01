@@ -4341,7 +4341,6 @@ function _afterLoad() {
                         <button class="btn btn-ghost btn-xs" title="Delete" onclick="event.stopPropagation(); App.deleteAttachment('driver', ${idx}, '${escAttr(f.id)}')">&#128465;</button>
                     </div>`).join('') || '<p style="color:var(--text3)">No attachments uploaded.</p>'}
                 </div>
-                ${hseDriverChecksHtml(d)}
                 ${customHtml ? `<div class="section"><div class="section-title">Custom Fields <button class="btn btn-ghost btn-xs" onclick="App.editDriverCustom(${idx})">Edit</button></div><div class="info-grid">${customHtml}</div></div>` : ''}
             </div>
             <div class="modal-actions">
@@ -6558,6 +6557,7 @@ function _afterLoad() {
                         <button class="btn btn-ghost btn-xs" title="Delete" onclick="event.stopPropagation(); App.deleteTruckAttachment(${idx}, '${escAttr(f.id)}')">&#128465;</button>
                     </div>`).join('') || '<p style="color:var(--text3)">No attachments uploaded.</p>'}
                 </div>
+                ${hseTruckChecksHtml(t)}
                 <div class="section fg-dd" onmouseleave="App.closeFgDropdown(this)">
                     <div class="section-title fg-dd-head" role="button" tabindex="0" aria-expanded="false" onclick="App.toggleFgDropdown(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();App.toggleFgDropdown(this)}"><span class="fg-dd-caret">▸</span> Mechanical Issues <span class="fg-dd-count">${(t.issues || []).length}</span> <button class="btn btn-ghost btn-xs" style="margin-left:8px" onclick="App.addIssue(${idx});event.stopPropagation()">+ Add</button></div>
                     <div class="fg-dd-body">${(t.issues || []).map((iss, i) => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0">
@@ -10615,31 +10615,31 @@ function _afterLoad() {
                     </div>`).join('') : '<p style="color:var(--text3);font-size:13px;margin-top:8px">No trainings or toolbox meetings recorded for this driver on the HSE page.</p>'}
                 </details>`;
             }
-            // Safe to Load checklists and Truck Inspections done on the HSE page for this driver. A record made since Dec 2026
-            // carries the driver's record number (driverIdx); earlier ones match by the driver's name written on the form, and a
-            // form with no driver name at all falls back to the truck the driver has now. The truck / trailer shown are the ones
-            // saved with the record, so a trailer moved to another truck later does not change the history.
-            function hseDriverChecks(d) {
-                const pk = x => String(x || '').replace(/\s+/g, '').toUpperCase(), low = x => String(x || '').trim().toLowerCase(), nm = low(d.name), rows = [];
+            // Safe to Load checklists and Truck Inspections done on the HSE page for this truck, matched by its plate number.
+            // The trailer shown is the one saved with the record, so a trailer moved to another truck later does not change the history.
+            function hseTruckChecks(t) {
+                const pk = x => String(x || '').replace(/\s+/g, '').toUpperCase(), mine = pk(t && t.plate), rows = [];
+                if (!mine) return rows;
                 [['safeToLoad', 'Safe to Load'], ['inspections', 'Truck Inspection']].forEach(k => hseList(k[0]).forEach(r => {
-                    const rn = low(r.driver || (hseArr(r.sign).find(s => s && s.role === 'Driver') || {}).name);
-                    const mine = (r.driverIdx !== undefined && r.driverIdx !== null) ? Number(r.driverIdx) === d._idx
-                        : rn ? (!!nm && rn === nm) : (!!d.license_plate && pk(r.plate) === pk(d.license_plate));
-                    if (mine) rows.push({ date: r.date || '', plate: r.plate || '', trailer: r.trailer || '', col: k[0], label: k[1], id: r.id, createdAt: r.createdAt });
+                    if (pk(r.plate) === mine) rows.push({ date: r.date || '', plate: r.plate || '', trailer: r.trailer || '', col: k[0], label: k[1], id: r.id, createdAt: r.createdAt });
                 }));
                 return rows.sort(hseByDate);
             }
-            function hseDriverChecksHtml(d) {
-                const rows = hseDriverChecks(d);
-                return `<details class="section hse-driver-checks">
-                    <summary class="section-title" style="cursor:pointer;display:list-item;list-style-position:inside">Safe to Load &amp; Truck Inspections <span style="font-weight:400;color:var(--text3)">(${rows.length})</span></summary>
-                    ${rows.length ? rows.map(r => `<div style="display:flex;gap:12px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--border);font-size:13px">
-                        <span style="font-family:var(--font-mono);font-size:12px;color:var(--text2);white-space:nowrap">${esc(hscDateLabel(r.date))}</span>
-                        <span style="flex:1;min-width:0;overflow-wrap:anywhere;font-family:var(--font-mono);font-weight:700">${esc(r.plate || '—')}<span style="font-weight:400;color:var(--text3)"> / ${esc(r.trailer || 'no trailer')}</span></span>
-                        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);white-space:nowrap">${esc(r.label)}</span>
-                        ${r.id ? `<button type="button" onclick="event.stopPropagation();App.openHseChecklist('${r.col}','${escAttr(r.id)}',true)" title="Open this ${esc(r.label)} report" aria-label="Open this ${esc(r.label)} report" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:none;background:none;color:var(--text3);cursor:pointer;flex-shrink:0;align-self:center"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>` : ''}
-                    </div>`).join('') : '<p style="color:var(--text3);font-size:13px;margin-top:8px">No safe to load checklist or truck inspection recorded for this driver on the HSE page.</p>'}
-                </details>`;
+            function hseTruckChecksHtml(t) {
+                const rows = hseTruckChecks(t);
+                const eye = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+                return `<div class="section fg-dd" onmouseleave="App.closeFgDropdown(this)">
+                    <div class="section-title fg-dd-head" role="button" tabindex="0" aria-expanded="false" onclick="App.toggleFgDropdown(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();App.toggleFgDropdown(this)}"><span class="fg-dd-caret">▸</span> Safe to Load &amp; Truck Inspections <span class="fg-dd-count">${rows.length}</span></div>
+                    <div class="fg-dd-body">${rows.length ? `
+                        <div style="display:grid;grid-template-columns:104px 1fr 128px 28px;gap:10px;align-items:center;padding:2px 2px 6px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border)"><span>Date done</span><span style="text-align:center">Truck / Trailer</span><span style="text-align:center">Checklist</span><span></span></div>
+                        ${rows.map(r => { const stl = r.col === 'safeToLoad', c = stl ? 'var(--green)' : 'var(--blue,#2563eb)';
+                            return `<div style="display:grid;grid-template-columns:104px 1fr 128px 28px;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--border);font-size:13px">
+                            <span style="font-weight:600;color:var(--text);white-space:nowrap">${esc(hscDateLabel(r.date))}</span>
+                            <span style="text-align:center;min-width:0;overflow-wrap:anywhere;font-family:var(--font-mono);font-weight:700;color:var(--text)">${esc(r.plate || '—')} <span style="color:var(--text3);font-weight:400">/</span> ${r.trailer ? esc(r.trailer) : '<span style="color:var(--text3);font-weight:400;font-family:inherit">no trailer</span>'}</span>
+                            <span style="justify-self:center;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;border:1px solid ${c};color:${c};white-space:nowrap">${esc(r.label)}</span>
+                            ${r.id ? `<button type="button" onclick="event.stopPropagation();App.openHseChecklist('${r.col}','${escAttr(r.id)}',true)" title="Open the ${esc(r.label)} report" aria-label="Open the ${esc(r.label)} report" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:none;background:none;color:var(--text3);cursor:pointer">${eye}</button>` : '<span></span>'}
+                        </div>`; }).join('')}` : '<p style="color:var(--text3);font-size:13px;margin-top:8px">No Safe to Load checklist or Truck Inspection has been recorded for this truck on the HSE page yet.</p>'}</div>
+                </div>`;
             }
             function hseFilesHtml(files) {
                 files = hseArr(files);
