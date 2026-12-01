@@ -4341,6 +4341,7 @@ function _afterLoad() {
                         <button class="btn btn-ghost btn-xs" title="Delete" onclick="event.stopPropagation(); App.deleteAttachment('driver', ${idx}, '${escAttr(f.id)}')">&#128465;</button>
                     </div>`).join('') || '<p style="color:var(--text3)">No attachments uploaded.</p>'}
                 </div>
+                ${hseDriverChecksHtml(d)}
                 ${customHtml ? `<div class="section"><div class="section-title">Custom Fields <button class="btn btn-ghost btn-xs" onclick="App.editDriverCustom(${idx})">Edit</button></div><div class="info-grid">${customHtml}</div></div>` : ''}
             </div>
             <div class="modal-actions">
@@ -7730,79 +7731,70 @@ function _afterLoad() {
                 const host = document.getElementById('accidentResults');
                 if (!host) return;
                 const visibleList = getFilteredIncidentRecords();
-                const canEdit = false;   // Nov 2026: view only here — records are added, edited and deleted on the HSE page (hse-page.html)
+                // Dec 2026: view only here, as cards (the same look as the HSE page). A card opens the report on the company
+                // letterhead with the attachments below it. Records are added, edited and deleted on the HSE page (hse-page.html).
+                hseEnsureCss();
+                host.style.gridTemplateColumns = 'repeat(auto-fill,minmax(280px,1fr))';
+                const pill = (t, c) => `<span style="font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;border:1px solid ${c};color:${c}">${esc(t)}</span>`;
+                const chip = 'background:var(--bg3);border:1px solid var(--border);border-radius:99px;padding:3px 9px;font-size:11px;font-weight:600;color:var(--text2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
                 host.innerHTML = visibleList.length ? visibleList.map(item => {
-                    const r = item.rec, v = item.view;
-                    const isIncident = v.recordType === 'incident';
-                    const src = item.source === 'incident' ? 'incident' : 'driver';
-                    const args = `${item.driverIdx}, ${item.idx}, '${src}'`;
-                    const facts = [
-                        r.location ? `<span>📍 ${esc(r.location)}</span>` : '',
-                        r.injuries !== undefined && r.injuries !== '' && r.injuries !== null ? `<span>🩹 Injuries: ${esc(r.injuries)}</span>` : '',
-                        r.thirdParty ? `<span>🚘 Third party: ${esc(r.thirdParty)}</span>` : '',
-                        r.policeReport ? `<span>🚔 Police report: ${esc(r.policeReport)}</span>` : '',
-                        v.cost ? `<span>💰 ${esc(formatRwf(v.cost))}</span>` : ''
-                    ].filter(Boolean).join('');
+                    const r = item.rec, v = item.view, isIncident = v.recordType === 'incident';
+                    const src = item.source === 'incident' ? 'incident' : 'driver', nf = Array.isArray(r.files) ? r.files.length : 0;
+                    const sevC = v.severity === 'Fatal' ? 'var(--red)' : v.severity === 'Major' ? 'var(--amber)' : 'var(--text3)';
                     return `
-                    <div class="accident-card" style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
-                        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
-                            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                                <span class="badge ${isIncident ? 'badge-trip' : 'badge-suspended'}" style="font-size:10px;text-transform:uppercase;font-weight:700;padding:4px 8px">${isIncident ? 'INCIDENT' : 'ACCIDENT'}</span>
-                                <span style="font-family:var(--font-mono);font-size:12px;color:var(--text2)" title="Register ID">${esc(r.id || 'Unregistered')}</span>
-                                ${incidentSeverityTag(v.severity)}
-                                <div>
-                                    <div class="accident-badge" style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.04em">Driver</div>
-                                    <div style="font-size:15px;font-weight:700;color:var(--text)">${item.driver ? `<span style="cursor:pointer" onclick="App.openDriverModalFromAnyPage(${item.driverIdx})">${esc(v.driverName)}</span>` : `<span style="color:var(--text3)">No driver</span>`}</div>
-                                </div>
-                            </div>
-                            <div>
-                                <div class="accident-badge" style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.04em">Truck Plate</div>
-                                <div style="font-size:15px;font-weight:700;color:var(--accent)">${esc(v.truckPlate || '—')}</div>
-                            </div>
-                            <div style="text-align:right">
-                                <div class="accident-badge" style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.04em">Date</div>
-                                <div style="font-size:13px;font-weight:600;color:var(--text2)">${esc(fmtD(r.date) || '—')}</div>
-                            </div>
-                            <div>
-                                <div class="accident-badge" style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.04em">Status</div>
-                                <select onchange="App.setIncidentStatus(${args}, this.value)" style="padding:6px 8px;border:1px solid ${incidentStatusColor(v.status)};border-radius:8px;background:var(--bg3);color:${incidentStatusColor(v.status)};font-size:12px;font-weight:700" ${canEdit ? '' : 'disabled'}>
-                                    ${INCIDENT_STATUSES.map(s => `<option value="${s}" ${v.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-                                </select>
+                    <div class="accident-card" role="button" tabindex="0" onclick="App.openIncidentReport(${item.driverIdx}, ${item.idx}, '${src}')" onkeydown="if(event.key==='Enter'){this.click()}" title="Open the ${isIncident ? 'incident' : 'accident'} report"
+                        style="background:var(--bg2);border:1px solid var(--border);border-left:4px solid ${isIncident ? 'var(--blue,#2563eb)' : 'var(--accent)'};border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;cursor:pointer;min-width:0">
+                        <div style="display:flex;align-items:center;gap:12px;min-width:0">
+                            ${hseDateBlock(r.date)}
+                            <div style="min-width:0">
+                                <div style="font-family:var(--font-mono);font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--text3)">${isIncident ? 'Incident' : 'Accident'} · ${esc(r.id || 'Unregistered')}</div>
+                                <div style="font-size:15px;font-weight:700;color:var(--text);overflow-wrap:anywhere">${esc(v.driverName || 'No driver')}</div>
                             </div>
                         </div>
-                        <div style="font-size:13px;color:var(--text2);line-height:1.6">${esc(r.description || 'No details recorded.')}</div>
-                        ${facts ? `<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text2)">${facts}</div>` : ''}
-                        ${r.measuresTaken ? `<div style="padding:10px;border-left:3px solid var(--green);background:rgba(34,201,122,0.06);border-radius:6px;font-size:12px;color:var(--text2)"><strong>Measures Taken:</strong> ${esc(r.measuresTaken)}</div>` : ''}
-                        ${r.notes ? `<div style="font-size:12px;color:var(--text3)"><strong>Notes:</strong> ${esc(r.notes)}</div>` : ''}
-                        ${Array.isArray(r.files) && r.files.length ? `
-                            <div style="display:flex;flex-direction:column;gap:8px">
-                                <div style="font-size:11px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.04em">Attached Files</div>
-                                <div style="display:flex;flex-direction:column;gap:8px">
-                                    ${r.files.map(f => `
-                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg3)">
-                                            <div style="display:flex;align-items:center;gap:10px;min-width:0">
-                                                ${f.uploadFailed || !f.data ? '<div style="width:60px;height:42px;border-radius:10px;border:1px solid rgba(240,76,90,0.3);background:rgba(240,76,90,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0" title="Upload failed">⚠</div>' : getAttachmentThumbnailHtml(f)}
-                                                <div style="min-width:0">
-                                                    <div style="font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f.name || 'Attachment')}</div>
-                                                    <div style="font-size:10px;color:${f.uploadFailed ? 'var(--red)' : 'var(--text3)'}">${f.uploadFailed ? esc(f.error || 'Upload failed — file not stored') : `${getFileTypeLabel(f)} • ${esc(fmtD(f.uploadedAt) || '—')}${f.localOnly ? ' • stored offline' : ''}`}</div>
-                                                </div>
-                                            </div>
-                                            ${f.uploadFailed || !f.data ? '' : `<div style="display:flex;gap:6px;flex-shrink:0">
-                                                <button class="btn btn-ghost btn-xs" onclick="App.previewAccidentAttachment(${args}, '${escAttr(f.id)}')">Preview</button>
-                                                <button class="btn btn-ghost btn-xs" onclick="App.downloadAccidentAttachment(${args}, '${escAttr(f.id)}')">Download</button>
-                                            </div>`}
-                                        </div>`).join('')}
-                                </div>
-                            </div>` : '<div style="font-size:12px;color:var(--text3)">No attachments uploaded.</div>'}
-                        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
-                            <div style="font-size:10px;color:var(--text3)">${r.createdBy ? `Recorded by ${esc(r.createdBy)}` : ''}${r.updatedAt ? ` · updated ${esc(fmtD(r.updatedAt))}` : ''}${r.closedAt ? ` · closed ${esc(fmtD(r.closedAt))}` : ''}</div>
-                            ${canEdit ? `<div style="display:flex;gap:8px">
-                                <button class="btn btn-ghost btn-xs" onclick="App.openEditAccidentModal(${args})" title="Edit record">✎ Edit</button>
-                                <button class="btn btn-ghost btn-xs" style="color:var(--red)" onclick="App.deleteAccidentEntry(${args})" title="Delete record">🗑 Delete</button>
-                            </div>` : ''}
-                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${pill(v.severity, sevC)}${pill(v.status, incidentStatusColor(v.status))}${v.truckPlate ? `<span style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text2)">${esc([v.truckPlate, r.trailerPlate].filter(Boolean).join(' / '))}</span>` : ''}</div>
+                        <div style="font-size:12px;color:var(--text2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(r.description || 'No details recorded.')}</div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px;border-top:1px solid var(--border)">${r.location ? `<span style="${chip}">📍 ${esc(r.location)}</span>` : ''}<span style="${chip}">📎 ${nf} file${nf === 1 ? '' : 's'}</span></div>
                     </div>`;
-                }).join('') : '<div class="empty-state"><div class="e-icon">🚗</div><p>No records match the current filters.</p></div>';
+                }).join('') : '<div class="empty-state" style="grid-column:1/-1"><div class="e-icon">🚗</div><p>No records match the current filters.</p></div>';
+            }
+            // The date on a card, drawn as on the HSE page: the day large, the month and year under it.
+            function hseDateBlock(iso) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')), MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                return `<span style="flex:0 0 54px;height:54px;border-radius:12px;background:rgba(225,37,27,.08);border:1px solid rgba(225,37,27,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1">
+                    <b style="font-size:20px;font-weight:900;color:var(--text)">${m ? m[3] : '—'}</b>${m ? `<i style="font-style:normal;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-top:3px">${MON[+m[2] - 1] || ''} ${m[1].slice(2)}</i>` : ''}</span>`;
+            }
+            // Accident / incident report on the letterhead (same layout as the HSE page's incPaperHtml).
+            function incidentPaperHtml(item) {
+                const r = item.rec, v = item.view, e = t => esc(t || ''), dash = t => t ? e(t) : '—', noun = v.recordType === 'incident' ? 'incident' : 'accident';
+                const dt = x => x ? (fmtD(x) || '') : '';
+                const rows = [['Driver', v.driverName || 'No driver', 'Date of ' + noun, dt(r.date)], ['Truck plate', v.truckPlate, 'Trailer plate', r.trailerPlate], ['Location', r.location, 'Severity', v.severity],
+                    ['Injuries (people)', r.injuries !== undefined && r.injuries !== null && r.injuries !== '' ? String(r.injuries) : '', 'Status', v.status + (r.closedAt ? ' — closed ' + dt(r.closedAt) : '')], ['Third party involved', r.thirdParty, 'Police report ref.', r.policeReport]];
+                const box = (t, txt) => `<div class="p-h">${t}</div><div class="p-area">${e(txt)}</div>`;
+                return `<div class="hse-paper" id="hsePaper"><div class="p-head"><img src="images/hse-letterhead.png" alt="3 RAG company LTD"></div><div class="p-title">${noun.toUpperCase()} REPORT</div>
+                    <div class="p-ref"><span><b>Register No.:</b> ${e(r.id || 'Unregistered')}</span><span><b>Recorded by:</b> ${dash(r.createdBy)}</span></div>
+                    <table class="p-tbl" style="margin-top:0"><tbody>${rows.map(a => `<tr><td class="k">${a[0]}</td><td>${dash(a[1])}</td><td class="k">${a[2]}</td><td>${dash(a[3])}</td></tr>`).join('')}</tbody></table>
+                    ${box('Description of the ' + noun, r.description)}${box('Measures taken', r.measuresTaken)}${box('Notes', r.notes)}
+                    <div class="p-h">Signed</div>
+                    <table class="p-tbl p-sign joined"><thead><tr><th style="width:24%;text-align:left">Role</th><th>Name</th><th style="width:20%">Date</th><th style="width:24%">Signature</th></tr></thead>
+                        <tbody><tr><td class="k">Driver</td><td>${e(v.driverName)}</td><td></td><td></td></tr><tr><td class="k">HSSE</td><td></td><td></td><td></td></tr><tr><td class="k">Operations Manager</td><td></td><td></td><td></td></tr></tbody></table></div>`;
+            }
+            function openIncidentReport(driverIdx, idx, source) {
+                const item = getAllIncidentRecords().find(x => x.source === (source === 'incident' ? 'incident' : 'driver') && x.driverIdx === driverIdx && x.idx === idx);
+                if (!item) return;
+                const r = item.rec, label = item.view.recordType === 'incident' ? 'Incident' : 'Accident';
+                const files = (Array.isArray(r.files) ? r.files : []).filter(Boolean).map(f => ({ ...f, url: f.data || f.url || '' }));
+                hseEnsureCss();
+                _hsePaperName = `${label}_${String(r.id || r.date || 'report').replace(/[^A-Za-z0-9-]+/g, '')}.pdf`;
+                openModal(`
+                    <div class="modal-header" style="align-items:center"><div style="flex:1"><div class="modal-name">${label} · <span style="font-family:var(--font-mono)">${esc(r.id || 'Unregistered')}</span></div><div class="modal-sub" style="margin-top:4px">${esc([item.view.driverName || 'No driver', fmtD(r.date) || ''].filter(Boolean).join(' · '))}</div></div>
+                        <button type="button" class="hse-ib" title="Print" aria-label="Print" onclick="App.hsePrintPaper()">${HSE_ICON.print}</button>
+                        <button type="button" class="hse-ib" id="hsePdfBtn" title="Download PDF" aria-label="Download PDF" onclick="App.hseDownloadPaper()">${HSE_ICON.download}</button>
+                        <div class="modal-close" onclick="App.closeModal()">✕</div></div>
+                    <div class="modal-body" style="padding:0">
+                        <div style="background:var(--bg4);padding:14px;overflow-x:auto">${incidentPaperHtml(item)}</div>
+                        <div style="padding:14px 18px 18px;border-top:1px solid var(--border)"><div class="section"><div class="section-title">Attachments (${files.length})</div>${hseFilesHtml(files)}</div></div>
+                    </div>`);
+                document.getElementById('modalBox').classList.add('modal-wide');
             }
             function setIncidentStatus(driverIdx, idx, source, status) {
                 const found = getIncidentRecord(source, driverIdx, idx);
@@ -10623,22 +10615,61 @@ function _afterLoad() {
                     </div>`).join('') : '<p style="color:var(--text3);font-size:13px;margin-top:8px">No trainings or toolbox meetings recorded for this driver on the HSE page.</p>'}
                 </details>`;
             }
+            // Safe to Load checklists and Truck Inspections done on the HSE page for this driver. A record made since Dec 2026
+            // carries the driver's record number (driverIdx); earlier ones match by the driver's name written on the form, and a
+            // form with no driver name at all falls back to the truck the driver has now. The truck / trailer shown are the ones
+            // saved with the record, so a trailer moved to another truck later does not change the history.
+            function hseDriverChecks(d) {
+                const pk = x => String(x || '').replace(/\s+/g, '').toUpperCase(), low = x => String(x || '').trim().toLowerCase(), nm = low(d.name), rows = [];
+                [['safeToLoad', 'Safe to Load'], ['inspections', 'Truck Inspection']].forEach(k => hseList(k[0]).forEach(r => {
+                    const rn = low(r.driver || (hseArr(r.sign).find(s => s && s.role === 'Driver') || {}).name);
+                    const mine = (r.driverIdx !== undefined && r.driverIdx !== null) ? Number(r.driverIdx) === d._idx
+                        : rn ? (!!nm && rn === nm) : (!!d.license_plate && pk(r.plate) === pk(d.license_plate));
+                    if (mine) rows.push({ date: r.date || '', plate: r.plate || '', trailer: r.trailer || '', col: k[0], label: k[1], id: r.id, createdAt: r.createdAt });
+                }));
+                return rows.sort(hseByDate);
+            }
+            function hseDriverChecksHtml(d) {
+                const rows = hseDriverChecks(d);
+                return `<details class="section hse-driver-checks">
+                    <summary class="section-title" style="cursor:pointer;display:list-item;list-style-position:inside">Safe to Load &amp; Truck Inspections <span style="font-weight:400;color:var(--text3)">(${rows.length})</span></summary>
+                    ${rows.length ? rows.map(r => `<div style="display:flex;gap:12px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--border);font-size:13px">
+                        <span style="font-family:var(--font-mono);font-size:12px;color:var(--text2);white-space:nowrap">${esc(hscDateLabel(r.date))}</span>
+                        <span style="flex:1;min-width:0;overflow-wrap:anywhere;font-family:var(--font-mono);font-weight:700">${esc(r.plate || '—')}<span style="font-weight:400;color:var(--text3)"> / ${esc(r.trailer || 'no trailer')}</span></span>
+                        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);white-space:nowrap">${esc(r.label)}</span>
+                        ${r.id ? `<button type="button" onclick="event.stopPropagation();App.openHseChecklist('${r.col}','${escAttr(r.id)}',true)" title="Open this ${esc(r.label)} report" aria-label="Open this ${esc(r.label)} report" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:none;background:none;color:var(--text3);cursor:pointer;flex-shrink:0;align-self:center"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>` : ''}
+                    </div>`).join('') : '<p style="color:var(--text3);font-size:13px;margin-top:8px">No safe to load checklist or truck inspection recorded for this driver on the HSE page.</p>'}
+                </details>`;
+            }
             function hseFilesHtml(files) {
                 files = hseArr(files);
                 if (!files.length) return '<p style="color:var(--text3);font-size:13px">No attachments.</p>';
+                // A small picture of each file (the image itself, Google Drive's own preview, or a coloured tile with the file
+                // type) and an eye that opens it — the same as on the HSE page (thumbHtml / filesHtml there).
+                const eye = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+                const ib = 'display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;background:none;border-radius:8px;color:var(--text3);text-decoration:none;flex-shrink:0;cursor:pointer';
+                const tint = { pdf: ['rgba(220,38,38,.10)', 'var(--red)'], img: ['rgba(21,128,61,.10)', 'var(--green)'], doc: ['rgba(37,99,235,.10)', 'var(--blue)'], xls: ['rgba(21,128,61,.10)', 'var(--green)'] };
                 return files.map(f => {
                     const u = String(f.url || ''), web = /^https:\/\//i.test(u), inl = /^data:(application\/pdf|image\/)/i.test(u);
-                    return `<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;background:var(--bg2);font-size:13px">
-                        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name || 'Attachment')}</span>
-                        ${f.kind ? `<span style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase">${esc(f.kind)}</span>` : ''}
-                        ${web ? `<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--accent2);font-weight:600;font-size:12px;text-decoration:none">Open</a>` : inl ? `<a href="${esc(u)}" download="${esc(f.name || 'file')}" style="color:var(--accent2);font-weight:600;font-size:12px;text-decoration:none">Download</a>` : '<span style="font-size:11px;color:var(--text3)">not uploaded</span>'}
+                    const ext = (/\.([A-Za-z0-9]{2,5})$/.exec(String(f.name || '')) || ['', ''])[1].toLowerCase();
+                    const isImg = /^(jpe?g|png|gif|webp|bmp)$/.test(ext) || /^image/.test(String(f.mimeType || f.type || '')) || /^data:image\//.test(u);
+                    const cls = ext === 'pdf' || f.type === 'pdf' ? 'pdf' : isImg ? 'img' : /^docx?$/.test(ext) ? 'doc' : /^(xlsx?|csv)$/.test(ext) ? 'xls' : '';
+                    const dm = /\/d\/([A-Za-z0-9_-]{10,})|[?&]id=([A-Za-z0-9_-]{10,})/.exec(u), did = f.driveId ? String(f.driveId) : dm ? (dm[1] || dm[2]) : '';
+                    const src = /^data:image\//.test(String(f.thumb || '')) ? f.thumb : /^data:image\//.test(u) ? u : did ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(did)}&sz=w160` : (isImg && web ? u : '');
+                    const c = tint[cls] || ['var(--bg4)', 'var(--text2)'];
+                    return `<div style="display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;background:var(--bg2);font-size:13px">
+                        <span style="position:relative;flex:0 0 46px;height:46px;border-radius:9px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:${c[0]};color:${c[1]};border:1px solid var(--border2);font-size:10.5px;font-weight:900;letter-spacing:.04em">${esc((ext || (cls === 'pdf' ? 'pdf' : 'file')).toUpperCase().slice(0, 4))}${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff">` : ''}</span>
+                        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name || 'Attachment')}${f.kind ? `<small style="display:block;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-top:2px">${esc(f.kind)}</small>` : ''}</span>
+                        ${web ? `<a href="${esc(u)}" target="_blank" rel="noopener" title="Open this file" aria-label="Open this file" style="${ib}">${eye}</a>` : inl ? `<a href="${esc(u)}" target="_blank" rel="noopener" download="${esc(f.name || 'file')}" title="Open this file" aria-label="Open this file" style="${ib}">${eye}</a>` : '<span style="font-size:11px;color:var(--text3)">not uploaded</span>'}
                     </div>`;
                 }).join('');
             }
-            function hseCardHtml(col, r, top, title, text, meta) {
-                return `<div onclick="App.openHseRecord('${col}','${escAttr(r.id)}')" style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:7px">
-                    <div style="font-size:11px;font-weight:700;color:var(--accent2)">${top}</div>
-                    <div style="font-size:15px;font-weight:700;color:var(--text);overflow-wrap:anywhere">${esc(title)}</div>
+            // `date` (meetings, trainings): the card starts with the date block of the HSE page, with the label and title beside it.
+            function hseCardHtml(col, r, top, title, text, meta, date) {
+                const head = `<div style="font-size:${date !== undefined ? '10.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:800;color:var(--text3)' : '11px;font-weight:700;color:var(--accent2)'}">${top}</div>
+                    <div style="font-size:15px;font-weight:700;color:var(--text);overflow-wrap:anywhere">${esc(title)}</div>`;
+                return `<div onclick="App.openHseRecord('${col}','${escAttr(r.id)}')" style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:7px;min-width:0">
+                    ${date !== undefined ? `<div style="display:flex;align-items:center;gap:12px;min-width:0">${hseDateBlock(date)}<div style="min-width:0">${head}</div></div>` : head}
                     <div style="font-size:12px;color:var(--text2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(text || '')}</div>
                     <div style="font-size:11px;color:var(--text3);margin-top:auto">${esc(meta)}</div>
                 </div>`;
@@ -10674,7 +10705,29 @@ function _afterLoad() {
 .hse-paper .p-tick>span+span{border-left:1px solid #000}
 .hse-paper .p-tick>span.on{font-weight:800;color:#000}
 .hse-paper .p-box-t{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:2px solid #000;border-radius:3px;font-size:17px;font-weight:900;line-height:1;background:#fff}
-.hse-paper .p-defects{border:1px solid #000;min-height:64px;padding:6px 8px;white-space:pre-wrap}`;
+.hse-paper .p-defects{border:1px solid #000;min-height:64px;padding:6px 8px;white-space:pre-wrap}
+.hse-paper .p-ref{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;margin:-4px 0 8px}
+.hse-paper .p-h{background:#e6e6e6;border:1px solid #000;border-bottom:none;font-weight:700;padding:4px 8px;margin-top:12px;text-transform:uppercase;font-size:11.5px;letter-spacing:.04em}
+.hse-paper .p-area{display:block;border:1px solid #000;min-height:56px;padding:6px 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hse-paper table.p-tbl tr>td.k{font-weight:700;background:#f1f1f1;width:19%}
+.hse-paper table.p-tbl.p-sign tr>td{height:34px;vertical-align:middle}`;
+            // A toolbox meeting drawn as a report on the letterhead (same layout as the HSE page's meeting report).
+            function hseMeetingPaperHtml(r) {
+                const e = x => esc(x || ''), dash = x => x ? e(x) : '—', att = hseArr(r.attendees), acts = hseArr(r.actionItems);
+                const box = (t, txt) => `<div class="p-h">${t}</div><div class="p-area">${e(txt)}</div>`;
+                const truck = a => { if (a.type === 'staff') return 'Staff'; const d = (a.idx !== undefined && a.idx !== null) ? drivers.find(x => x && x._idx === Number(a.idx)) : null; return (d && d.license_plate) || ''; };
+                const other = r.membersNote || (!att.length && r.membersPresent) || '';
+                return `<div class="hse-paper" id="hsePaper"><div class="p-head"><img src="images/hse-letterhead.png" alt="3 RAG company LTD"></div><div class="p-title">TOOLBOX MEETING REPORT</div>
+                    <div class="p-ref"><span><b>Date:</b> ${e(hscDateLabel(r.date))}</span><span><b>Recorded by:</b> ${dash(r.createdBy)}</span></div>
+                    <table class="p-tbl" style="margin-top:0"><tbody><tr><td class="k">Topic</td><td>${dash(r.topic || r.title)}</td><td class="k">Attended</td><td>${att.length} ${att.length === 1 ? 'person' : 'people'}</td></tr></tbody></table>
+                    ${box('Brief / report summary', r.summary)}
+                    <div class="p-h">Attendance (${att.length})</div>
+                    <table class="p-tbl joined"><thead><tr><th style="width:44px">No</th><th style="text-align:left">Name</th><th style="width:22%">Truck No</th><th style="width:26%">Signature</th></tr></thead><tbody>${att.length ? att.map((a, i) => `<tr><td class="c">${i + 1}</td><td>${e(a.name || a.driverName)}</td><td class="c">${e(truck(a))}</td><td></td></tr>`).join('') : '<tr><td colspan="4" class="c">No drivers ticked.</td></tr>'}</tbody></table>
+                    ${other ? box('Other members present', other) : ''}
+                    ${acts.length ? `<div class="p-h">Action items</div><table class="p-tbl joined"><thead><tr><th style="text-align:left">Action</th><th style="width:20%">Owner</th><th style="width:16%">Due</th><th style="width:14%">Status</th></tr></thead><tbody>${acts.map(a => `<tr><td>${e(a.text)}</td><td>${e(a.owner)}</td><td class="c">${a.dueDate ? e(hscDateLabel(a.dueDate)) : ''}</td><td class="c">${a.done ? 'Done' : 'Open'}</td></tr>`).join('')}</tbody></table>` : ''}
+                    <div class="p-h">Signed</div>
+                    <table class="p-tbl p-sign joined"><thead><tr><th style="width:26%;text-align:left">Role</th><th>Name</th><th style="width:20%">Date</th><th style="width:24%">Signature</th></tr></thead><tbody>${['Conducted by', 'HSSE', 'Operations Manager'].map(x => `<tr><td class="k">${x}</td><td></td><td></td><td></td></tr>`).join('')}</tbody></table></div>`;
+            }
             function hseEnsureCss() {
                 if (document.getElementById('hseViewerCss')) return;
                 const st = document.createElement('style'); st.id = 'hseViewerCss';
@@ -10727,19 +10780,20 @@ function _afterLoad() {
                     ${sl('Work Shop Manager', 'Workshop Manager')}${sl('Driver', 'Driver')}${sl('HSSE', 'HSSE')}${sl('Operations Manager', 'Operations Manager')}</div>`;
             }
             let _hsePaperName = 'checklist.pdf';
-            function openHseChecklist(kind, id) {
+            function openHseChecklist(kind, id, onTop) {
                 const r = ((hseData && hseData[kind]) || {})[id];
                 if (!r) return;
                 hseEnsureCss();
                 const stl = kind === 'safeToLoad', label = stl ? 'Safe to Load' : 'Truck Inspection';
                 _hsePaperName = `${label.replace(/\s+/g, '-')}_${String(r.plate || '').replace(/[^A-Za-z0-9]+/g, '')}_${r.date || ''}.pdf`;
-                openModal(`
+                (onTop ? pushModal : openModal)(`
                     <div class="modal-header" style="align-items:center"><div style="flex:1"><div class="modal-name">${label} · <span style="font-family:var(--font-mono)">${esc(r.plate || '')}</span></div></div>
                         <button type="button" class="hse-ib" title="Print" aria-label="Print" onclick="App.hsePrintPaper()">${HSE_ICON.print}</button>
                         <button type="button" class="hse-ib" id="hsePdfBtn" title="Download PDF" aria-label="Download PDF" onclick="App.hseDownloadPaper()">${HSE_ICON.download}</button>
                         <div class="modal-close" onclick="App.closeModal()">✕</div></div>
-                    <div class="modal-body" style="background:var(--bg4);padding:14px;overflow-x:auto">${hsePaperHtml(stl ? 'safeToLoad' : 'inspection', r)}</div>`);
-                document.getElementById('modalBox').classList.add('modal-wide');
+                    <div class="modal-body" style="background:var(--bg4);padding:14px;overflow-x:auto">${hsePaperHtml(stl ? 'safeToLoad' : 'inspection', r)}</div>
+                    ${onTop ? `<div class="modal-actions"><button class="btn btn-primary btn-sm" onclick="App.closeModal()">← Back</button></div>` : ''}`);
+                if (!onTop) document.getElementById('modalBox').classList.add('modal-wide');
             }
             function hsePrintPaper() {
                 const el = document.getElementById('hsePaper');
@@ -10776,10 +10830,10 @@ function _afterLoad() {
                     body = rows.length ? grid(rows.map(r => hseCardHtml('policies', r, esc(String(r.type || 'Policy').toUpperCase()) + (r.category ? ' · ' + esc(r.category) : ''), r.title || 'Untitled', r.details || r.description, n(hseArr(r.files).length, 'file') + (r.severity ? ' · ' + r.severity + ' severity' : ''))).join('')) : none('No rules or policies on the HSE page yet.');
                 } else if (tab === 'meetings') {
                     const rows = hseList('toolbox').sort(hseByDate);
-                    body = rows.length ? grid(rows.map(r => hseCardHtml('toolbox', r, esc(hscDateLabel(r.date)), r.topic || r.title || 'Toolbox meeting', r.summary, hseArr(r.attendees).length + ' attended · ' + n(hseArr(r.files).length, 'file'))).join('')) : none('No toolbox meetings on the HSE page yet.');
+                    body = rows.length ? grid(rows.map(r => hseCardHtml('toolbox', r, 'Toolbox meeting', r.topic || r.title || 'Toolbox meeting', r.summary, hseArr(r.attendees).length + ' attended · ' + n(hseArr(r.files).length, 'file'), r.date || '')).join('')) : none('No toolbox meetings on the HSE page yet.');
                 } else if (tab === 'trainings') {
                     const rows = hseList('trainings').sort(hseByDate);
-                    body = rows.length ? grid(rows.map(r => hseCardHtml('trainings', r, esc(hscDateLabel(r.date)) + ' · ' + esc(hseTrainName(r.typeId)), r.title || 'Training session', r.details, hseArr(r.attendees).length + ' attended · ' + n(hseArr(r.files).length, 'file'))).join('')) : none('No training sessions on the HSE page yet.');
+                    body = rows.length ? grid(rows.map(r => hseCardHtml('trainings', r, esc(hseTrainName(r.typeId)), r.title || 'Training session', r.details, hseArr(r.attendees).length + ' attended · ' + n(hseArr(r.files).length, 'file'), r.date || '')).join('')) : none('No training sessions on the HSE page yet.');
                 } else {
                     const kinds = { safeToLoad: ['Safe to Load', 'Trailer', 'trailer'], inspections: ['Truck Inspection', 'Mark / model', 'model'] };
                     if (!kinds[hseVehTab]) hseVehTab = 'safeToLoad';
@@ -10804,6 +10858,23 @@ function _afterLoad() {
                 const text = v => v ? `<div style="font-size:13px;line-height:1.6;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere">${esc(v)}</div>` : '';
                 const people = a => hseArr(a).length ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${hseArr(a).map(x => `<span style="background:var(--bg3);border:1px solid var(--border);border-radius:99px;padding:3px 10px;font-size:12px">${esc(x.name || x.driverName || '')}${x.type === 'staff' ? ' · staff' : ''}</span>`).join('')}</div>` : '';
                 let title = '', sub = '', body = '';
+                if (col === 'toolbox') {
+                    // Print-ready report on the letterhead; the attachments sit below it and are not part of the print-out.
+                    hseEnsureCss();
+                    _hsePaperName = `Toolbox-Meeting_${r.date || ''}_${String(r.topic || r.title || 'report').replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40)}.pdf`;
+                    (onTop ? pushModal : openModal)(`
+                        <div class="modal-header" style="align-items:center"><div style="flex:1"><div class="modal-name">${esc(r.topic || r.title || 'Toolbox meeting')}</div><div class="modal-sub" style="margin-top:4px">${esc(hscDateLabel(r.date))} · Toolbox meeting</div></div>
+                            <button type="button" class="hse-ib" title="Print" aria-label="Print" onclick="App.hsePrintPaper()">${HSE_ICON.print}</button>
+                            <button type="button" class="hse-ib" id="hsePdfBtn" title="Download PDF" aria-label="Download PDF" onclick="App.hseDownloadPaper()">${HSE_ICON.download}</button>
+                            <div class="modal-close" onclick="App.closeModal()">✕</div></div>
+                        <div class="modal-body" style="padding:0">
+                            <div style="background:var(--bg4);padding:14px;overflow-x:auto">${hseMeetingPaperHtml(r)}</div>
+                            <div style="padding:14px 18px 18px;border-top:1px solid var(--border)">${sec(`Attachments (${hseArr(r.files).length})`, hseFilesHtml(r.files))}</div>
+                        </div>
+                        ${onTop ? `<div class="modal-actions"><button class="btn btn-primary btn-sm" onclick="App.closeModal()">← Back</button></div>` : ''}`);
+                    if (!onTop) document.getElementById('modalBox').classList.add('modal-wide');
+                    return;
+                }
                 if (col === 'policies') {
                     title = r.title || 'Untitled';
                     sub = [r.type || 'Policy', r.category, r.severity && r.severity + ' severity', r.effectiveDate && 'effective ' + hscDateLabel(r.effectiveDate)].filter(Boolean).join(' · ');
@@ -19329,7 +19400,7 @@ ${sheets.map(s => sheetXml(s.name, s.rows)).join('')}
                 switchViolationSubpage, renderViolationSubpage, renderAccidentsSubpage, openAddAccidentModal, syncAccidentDriverSelection, handleAccidentFileSelection, handleAccidentVideoSelection, updateAccidentFilesDisplay, removeAccidentFileAt, saveAccidentFromForm, previewAccidentAttachment, downloadAccidentAttachment, deleteAccidentEntry,
                 openEditAccidentModal, syncEditAccidentDriverSelection, renderEditAccidentExistingFiles, removeEditAccidentExistingFileAt, updateEditAccidentFilesDisplay, removeEditAccidentFileAt, handleEditAccidentFileSelection, handleEditAccidentVideoSelection, saveEditAccidentForm,
                 renderHscPolicies, openAddHscPolicy, saveHscPolicyFromForm, handlePolicyPdfSelect, viewPolicyPdf, downloadPolicyPdf, commitHscPolicy, deleteHscPolicy,
-                openHseRecord, setHseVehTab, openHseChecklist, hsePrintPaper, hseDownloadPaper, switchHscSubpage, setHscMeetingsFilter, openAddHscMeeting, handleMeetingFileSelect, updateMeetingFilesDisplay, renameMeetingFileAt, removeMeetingFileAt, saveHscMeetingFromForm, deleteHscMeeting, openHscMeetingDetailModal, previewMeetingAttachment, downloadMeetingAttachment,
+                openHseRecord, openIncidentReport, setHseVehTab, openHseChecklist, hsePrintPaper, hseDownloadPaper, switchHscSubpage, setHscMeetingsFilter, openAddHscMeeting, handleMeetingFileSelect, updateMeetingFilesDisplay, renameMeetingFileAt, removeMeetingFileAt, saveHscMeetingFromForm, deleteHscMeeting, openHscMeetingDetailModal, previewMeetingAttachment, downloadMeetingAttachment,
                 populateOrderClientFilter, renderOrders, openAddOrderModal, createOrderFromForm,
                 updateOrderStatus, deleteOrder, setOrderStatusFilter, handleOrderDateFilter,
                 handleOrderSearchInput, clearOrderSearch, openOrderWithTruck,

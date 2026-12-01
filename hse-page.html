@@ -366,6 +366,34 @@ th{font-weight:800}
 @keyframes fgLogoPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.07);opacity:.55}}
 @media (prefers-reduced-motion:reduce){#loader.fg-loader img{animation:none}}
 @media print{#loader{display:none!important}}
+
+/* ===== attendance tracker drawer (slides in from the right) ===== */
+.dr-ov{position:fixed;inset:0;background:rgba(15,23,42,0);display:none;z-index:45;transition:background .22s}
+.dr-ov.on{display:block}.dr-ov.in{background:rgba(15,23,42,.45)}
+.drawer{position:absolute;right:0;top:0;bottom:0;width:min(1060px,96vw);background:var(--bg);box-shadow:-8px 0 40px rgba(15,23,42,.25);transform:translateX(102%);transition:transform .22s ease;display:flex;flex-direction:column}
+.dr-ov.in .drawer{transform:none}
+.dr-h{display:flex;align-items:flex-start;gap:12px;padding:18px 22px 14px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.dr-h h2{font-size:19px;font-weight:900}
+.dr-b{flex:1;overflow-y:auto;padding:16px 22px 28px}
+.dr-b .fbar input[type=month]{width:auto;background:var(--bg2)}
+.trk table{font-size:12.5px}.trk th,.trk td{padding:8px 10px}
+.trk th.c,.trk td.c{text-align:center}
+.trk thead tr.held td{background:var(--bg3);font-weight:700;font-size:12px;border-bottom:1px solid var(--border2)}
+.pbar{position:relative;min-width:110px;height:20px;border-radius:99px;background:var(--bg4);overflow:hidden}
+.pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;opacity:.85}
+.pbar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:var(--text)}
+.cnt-bad{background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:1px 7px;line-height:1.5}
+.banner.alert{background:rgba(220,38,38,.07);border-color:rgba(220,38,38,.3);color:var(--red)}
+.banner.alert .ico{width:18px;height:18px}
+.icon-btn.bd{width:36px;height:36px;border:1px solid var(--border2);background:var(--bg2);color:var(--text2)}
+.icon-btn.bd:hover{background:var(--bg3);color:var(--text)}
+.icon-btn.bell{position:relative}.icon-btn.bell.has{color:var(--red);border-color:rgba(220,38,38,.35)}
+.icon-btn.bell .cnt-bad{position:absolute;top:-7px;right:-7px;font-size:10px;padding:0 5px;border:2px solid var(--bg)}
+.btn.plus{width:36px;height:36px;padding:0;font-size:24px;font-weight:500;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.dr-b .fbar select{width:auto;background:var(--bg2)}
+.cal-add{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.cal-add input[type=date]{width:auto;background:var(--bg2)}.cal-add input:not([type=date]){flex:1 1 220px;background:var(--bg2)}
+.tk{color:var(--text3)}.tk.yes{color:var(--green)}.tk .ico{width:16px;height:16px;stroke-width:3}
+@media print{.dr-ov{display:none!important}}
 </style>
 </head>
 <body>
@@ -389,7 +417,7 @@ th{font-weight:800}
     </form>
     <div style="text-align:center;margin-top:24px">
       <p style="font-size:11px;color:#565b6e;line-height:1.6">Authorized personnel only · 3 RAG company LTD</p>
-      <p style="font-size:10px;color:#3d7fff;margin-top:6px;letter-spacing:.05em;font-weight:500">HSE V2.2</p>
+      <p style="font-size:10px;color:#3d7fff;margin-top:6px;letter-spacing:.05em;font-weight:500">HSE V2.3</p>
     </div>
   </div>
 </div>
@@ -409,7 +437,7 @@ th{font-weight:800}
     <div class="side-foot">
       <div class="sf-row"><span class="dot" id="liveDot"></span><span id="liveTxt">Connecting…</span>
         <a class="ib" href="index.html" title="Go to FleetGuard" aria-label="Go to FleetGuard" style="margin-left:auto;width:26px;height:26px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></div>
-      <div class="sf-row"><span id="acct"></span><span class="sf-sep" id="acctSep">·</span><span class="sf-ver">HSE V2.2</span>
+      <div class="sf-row"><span id="acct"></span><span class="sf-sep" id="acctSep">·</span><span class="sf-ver">HSE V2.3</span>
         <button class="ib" id="signOutBtn" onclick="H.signOut()" title="Sign out" aria-label="Sign out" style="display:none;margin-left:auto;width:26px;height:26px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
     </div>
   </aside>
@@ -418,6 +446,7 @@ th{font-weight:800}
 
 <div class="ov" id="ov"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
 <div class="ov ov2" id="ov2"><div class="modal" style="max-width:400px" role="alertdialog" aria-modal="true"><div class="modal-b" style="padding-top:20px"><div class="body-text" id="askMsg"></div></div><div class="modal-f" style="border-top:none"><button class="btn" id="askNo">Cancel</button><button class="btn danger" id="askYes">Delete</button></div></div></div>
+<div class="dr-ov" id="drOv"><aside class="drawer" id="drawer" role="dialog" aria-label="Driver attendance tracker"></aside></div>
 <div id="printHost" aria-hidden="true"></div>
 <div class="toast" id="toast"></div>
 
@@ -431,8 +460,8 @@ const DRIVE_UPLOAD_URL='https://script.google.com/macros/s/AKfycbwDl0DgjPLh_1-uP
 const FB_CFG={apiKey:"AIzaSyAilKo_Lc2SWlxDrRQrzjHhqrf6oH0k824",authDomain:"rag-os-e9382.firebaseapp.com",databaseURL:"https://rag-os-e9382-default-rtdb.firebaseio.com",projectId:"rag-os-e9382",storageBucket:"rag-os-e9382.firebasestorage.app",messagingSenderId:"522385154864",appId:"1:522385154864:web:1af1905244f3b7144b9ef5"};
 const DEMO=new URLSearchParams(location.search).has('demo');
 const ROOT='fleetguard/hse';
-const COLS=['toolbox','policies','trainTypes','trainings','safeToLoad','inspections','transferred'];
-const S={toolbox:{},policies:{},trainTypes:{},trainings:{},safeToLoad:{},inspections:{},transferred:{}};
+const COLS=['toolbox','policies','trainTypes','trainings','safeToLoad','inspections','transferred','calendar'];
+const S={toolbox:{},policies:{},trainTypes:{},trainings:{},safeToLoad:{},inspections:{},transferred:{},calendar:{}};
 const LEG={policies:[],meetings:[]};   /* FleetGuard's earlier HSE Policy page: fleetguard/hscPolicies and fleetguard/hscMeetings (read only here) */
 const FB={state:'connecting',user:null,drivers:[],trucks:[],trailers:[],incidents:[],dkey:{},currency:'RWF'};
 const UI={page:'toolbox',polFilter:'all',trainTab:'defensive',vehTab:'safeToLoad',incTab:'accident'};
@@ -497,6 +526,10 @@ const ICONS={
   pencil:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
   alert:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+  fileDown:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11v7"/><path d="m9 15 3 3 3-3"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 15v-4"/><path d="M12 15V7"/><path d="M17 15v-7"/>',
   cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>'
 };
 const ico=n=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
@@ -590,7 +623,7 @@ function listen(){
   db.ref(ROOT).on('value',s=>{const v=s.val()||{};COLS.forEach(c=>{S[c]=v[c]&&typeof v[c]==='object'?v[c]:{}});got.hse=1;if(got.drivers&&got.trucks&&got.trailers)FB.state='live';safeRender()},e=>{FB.state='denied';FB.err=e.message;safeRender()});
 }
 /* live data must not redraw the page under an open form */
-function safeRender(){renderShell();if(!$('ov').classList.contains('on'))renderMain()}
+function safeRender(){renderShell();if(!$('ov').classList.contains('on')){renderMain();const a=document.activeElement;if(TRK.open&&!(a&&$('drawer').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))trkRender()}}
 
 /* ---------- demo ---------- */
 function enterDemo(){
@@ -704,12 +737,12 @@ function cardMeta(r){const a=asArr(r.attendees).length,f=asArr(r.files).length;r
 function toolboxResults(){
   const all=list('toolbox').sort(byDateDesc),f=FLT.toolbox;
   const rows=all.filter(r=>inPeriod(r.date,f)&&fText(f,r.topic,r.summary,asArr(r.attendees).map(a=>a.name).join(' ')));
-  if(!all.length)return empty('No toolbox meetings yet','Record the first one with "+ New meeting".','users');
+  if(!all.length)return empty('No toolbox meetings yet','Record the first one with the red + button.','users');
   return fCount('toolbox',rows.length,all.length)+(rows.length?`<div class="grid">${rows.map(r=>`<button class="card" onclick="H.view('toolbox','${r.id}')"><span class="card-top">${dblock(r.date)}<div><span class="lbl">Toolbox meeting</span><h3>${esc(r.topic)}</h3></div></span><span class="snip">${esc(r.summary||'')}</span>${cardMeta({attendees:asArr(r.attendees),files:r.files})}</button>`).join('')}</div>`
     :empty('No meeting matches the filter','Change the search or the period.','search'));
 }
 function pgToolbox(p){
-  return head(p,`<button class="btn pri" onclick="H.form('toolbox')">+ New meeting</button>`)+transferBanner()+filterBar('toolbox','Search topic, summary or driver…')+`<div id="results">${toolboxResults()}</div>`;
+  return head(p,trkBtn()+`<button class="btn pri plus" onclick="H.form('toolbox')" title="New meeting" aria-label="New meeting">+</button>`)+transferBanner()+filterBar('toolbox','Search topic, summary or driver…')+`<div id="results">${toolboxResults()}</div>`;
 }
 function pgPolicies(p){
   const all=list('policies').sort((a,b)=>String(a.title||'').localeCompare(String(b.title||'')));
@@ -895,9 +928,304 @@ async function incSave(){
   }catch(e){fail('Not saved: '+(e&&e.message||e))}
 }
 
+/* ---------- driver attendance tracker (Dec 2026) ----------
+   Opened from Toolbox Meeting ("Attendance tracker"), in a drawer that slides in from the left.
+   • Tracker  — every driver's attendance at toolbox meetings (and trainings), month by month, ranked by attendance %.
+   • Calendar — the planned meeting dates the HSE manager uploads (.xlsx / .csv) or types in: fleetguard/hse/calendar/<id>.
+   • Alerts   — a planned meeting whose day has passed with no meeting recorded that week is "missed".
+   • Export   — an Excel workbook laid out like the company file Driver_Training_Attendance.xlsx: SUMMARY, Tracker and one
+                sheet per month with Week 1…n columns and "☑  Yes" ticks.
+   Weeks run Monday–Saturday and belong to the month that holds their Thursday, so each week appears on one sheet only. */
+const TRK={open:false,tab:'tracker',from:'',to:'',train:true,preview:null,q:'',month:'',who:'all',cal:{q:'',period:'all',from:'',to:'',status:'all'}};
+const MON_LONG=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dUTC=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null};
+const isoU=d=>d.toISOString().slice(0,10);
+const addD=(d,n)=>new Date(d.getTime()+n*864e5);
+const wkStart=s=>{const d=dUTC(s);return isoU(addD(d,-((d.getUTCDay()+6)%7)))};
+const wkMonth=s=>isoU(addD(dUTC(wkStart(s)),3)).slice(0,7);
+function weeksOf(ym){const out=[];let d=dUTC(ym+'-01');d=addD(d,-((d.getUTCDay()+6)%7));for(let i=0;i<6;i++){const mon=addD(d,i*7);if(isoU(addD(mon,3)).slice(0,7)===ym)out.push(isoU(mon))}return out}
+const ord=n=>n+(n%10===1&&n%100!==11?'st':n%10===2&&n%100!==12?'nd':n%10===3&&n%100!==13?'rd':'th');
+const wkLabel=mon=>ord(dUTC(mon).getUTCDate())+' - '+ord(addD(dUTC(mon),5).getUTCDate());
+function monthsBetween(a,b){const out=[];if(!a||!b||a>b)return out;let [y,m]=a.split('-').map(Number);for(let i=0;i<120;i++){const k=y+'-'+String(m).padStart(2,'0');out.push(k);if(k===b)break;m++;if(m>12){m=1;y++}}return out}
+const ymShort=ym=>MON[+ym.slice(5,7)-1],ymLong=ym=>MON[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
+const dmy=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));return m?`${m[3]}-${m[2]}-${m[1]}`:''};
+function trkDefaults(){if(!TRK.from){const t=today();TRK.from=t.slice(0,4)+'-01';TRK.to=t.slice(0,7)}}
+/* every recorded session, toolbox meetings and trainings */
+function trkAllSessions(train){
+  const out=[];
+  list('toolbox').forEach(m=>{if(dUTC(m.date))out.push({id:m.id,date:m.date.slice(0,10),topic:m.topic||m.title||'Toolbox meeting',kind:'toolbox',att:asArr(m.attendees)})});
+  if(train)list('trainings').forEach(t=>{if(dUTC(t.date)){const ty=trainTypes().find(x=>x.id===t.typeId);out.push({id:t.id,date:t.date.slice(0,10),topic:(ty?ty.name:'Training')+(t.title?' — '+t.title:''),kind:'training',att:asArr(t.attendees)})}});
+  return out.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function trkData(){
+  trkDefaults();
+  const months=monthsBetween(TRK.from,TRK.to),low=x=>String(x||'').trim().toLowerCase();
+  const ses=trkAllSessions(TRK.train).map(s=>({...s,ym:wkMonth(s.date),wk:wkStart(s.date)})).filter(s=>months.includes(s.ym));
+  const rows=FB.drivers.filter(d=>d&&d.name).map(d=>({idx:d._idx,name:String(d.name).trim(),truck:d.license_plate||'',hire:/^\d{4}-\d{2}-\d{2}/.test(String(d.hire_date||''))?String(d.hire_date).slice(0,10):''}));
+  const byName={};rows.forEach(r=>{byName[low(r.name)]=r});
+  /* people ticked on a meeting who are no longer in FleetGuard's driver list keep their own row */
+  ses.forEach(s=>s.att.forEach(a=>{if(a.type==='staff'||!low(a.name))return;const known=a.idx!=null&&rows.some(r=>r.idx===Number(a.idx));if(!known&&!byName[low(a.name)]){const r={idx:null,name:String(a.name).trim(),truck:'',hire:'',former:true};rows.push(r);byName[low(a.name)]=r}}));
+  const hit=(s,r)=>s.att.some(a=>a.idx!=null&&r.idx!=null?Number(a.idx)===r.idx:(a.type!=='staff'&&low(a.name)===low(r.name)));
+  const heldBy={};months.forEach(ym=>{heldBy[ym]=ses.filter(s=>s.ym===ym).length});
+  rows.forEach(r=>{
+    r.per={};r.att=0;r.held=0;r.hits=new Set();
+    months.forEach(ym=>{
+      const inM=ses.filter(s=>s.ym===ym),mine=inM.filter(s=>hit(s,r));mine.forEach(s=>r.hits.add(s.id));
+      /* a driver is "listed" in a month from the month they were hired; someone who has left is listed only where they attended */
+      const listed=r.former?mine.length>0:(!r.hire||r.hire.slice(0,7)<=ym);
+      if(!listed){r.per[ym]=null;return}
+      const held=r.former?inM.length:inM.filter(s=>!r.hire||s.date>=r.hire||hit(s,r)).length;
+      r.per[ym]={att:mine.length,held};r.att+=mine.length;r.held+=held;
+    });
+    r.pct=r.held?r.att/r.held:0;
+  });
+  rows.sort((a,b)=>b.pct-a.pct||b.att-a.att||a.name.localeCompare(b.name));
+  return {months,ses,rows,heldBy,total:ses.length};
+}
+/* ---- calendar and alerts ---- */
+function calStatus(c,all){
+  if(c.cancelled)return {k:'cancelled',label:'Cancelled',cls:'mute'};
+  all=all||trkAllSessions(true);
+  const same=all.find(s=>s.date===c.date);if(same)return {k:'held',label:'Held',cls:'ok',s:same};
+  const wk=wkStart(c.date),moved=all.find(s=>wkStart(s.date)===wk);if(moved)return {k:'moved',label:'Held on '+fmtD(moved.date),cls:'ok',s:moved};
+  const t=today();
+  return c.date<t?{k:'missed',label:'Missed',cls:'bad'}:c.date===t?{k:'today',label:'Today',cls:'warn'}:{k:'upcoming',label:'Upcoming',cls:'policy'};
+}
+function calMissed(){const all=trkAllSessions(true);return list('calendar').filter(c=>dUTC(c.date)&&calStatus(c,all).k==='missed').sort((a,b)=>b.date.localeCompare(a.date))}
+function missedBanner(){
+  const m=calMissed();if(!m.length)return '';
+  return `<div class="banner alert" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${ico('alert')}<span><b>${m.length} planned meeting${m.length===1?'':'s'} did not happen</b> — ${m.slice(0,3).map(c=>esc(fmtD(c.date))+(c.topic?' ('+esc(c.topic)+')':'')).join(', ')}${m.length>3?' and '+(m.length-3)+' more':''}.</span><button class="btn sm" style="margin-left:auto" onclick="H.trkOpen('alerts')">See alerts</button></div>`;
+}
+function parseAnyDate(v){
+  if(v instanceof Date&&!isNaN(v))return isoU(new Date(Date.UTC(v.getUTCFullYear(),v.getUTCMonth(),v.getUTCDate())));
+  const s=String(v==null?'':v).trim();if(!s)return '';
+  let m=/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(s);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/.exec(s);if(m){const y=m[3].length===2?'20'+m[3]:m[3];if(+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31)return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return ''}
+  if(/[A-Za-z]{3}/.test(s)&&/\d{4}/.test(s)){const d=new Date(s+' UTC');if(!isNaN(d))return isoU(d)}
+  return '';
+}
+function loadExcel(){return window.ExcelJS?Promise.resolve(window.ExcelJS):new Promise((res,rej)=>{const x=document.createElement('script');x.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';x.onload=()=>res(window.ExcelJS);x.onerror=()=>rej(new Error('could not load the Excel tool — check the internet connection'));document.head.appendChild(x)})}
+function calRowsToEntries(rows){
+  const out=[];
+  rows.forEach(cells=>{
+    let date='',topic='';
+    cells.forEach(v=>{const d=parseAnyDate(v);if(d&&!date)date=d;else if(!d&&typeof v==='string'&&v.trim().length>topic.length&&!/^(date|topic|day|week|no\.?|#)$/i.test(v.trim()))topic=v.trim()});
+    if(date)out.push({date,topic});
+  });
+  return out;
+}
+async function calReadFile(file){
+  if(/\.csv$/i.test(file.name)){const t=await file.text();return calRowsToEntries(t.split(/\r?\n/).map(l=>l.split(/[,;\t]/).map(x=>x.replace(/^"|"$/g,''))))}
+  const XL=await loadExcel(),wb=new XL.Workbook();await wb.xlsx.load(await file.arrayBuffer());
+  const rows=[];wb.eachSheet(ws=>ws.eachRow(row=>{const cells=[];row.eachCell(c=>{let v=c.value;if(v&&typeof v==='object'&&!(v instanceof Date))v=v.result!==undefined?v.result:v.text!==undefined?v.text:(v.richText?v.richText.map(x=>x.text).join(''):'');cells.push(v)});rows.push(cells)}));
+  return calRowsToEntries(rows);
+}
+const calKey=c=>c.date+'|'+String(c.topic||'').trim().toLowerCase();
+/* ---- the drawer ---- */
+function trkBtn(){const n=calMissed().length;return `<button class="icon-btn bd bell${n?' has':''}" onclick="H.trkOpen('alerts')" title="${n?n+' planned meeting'+(n===1?'':'s')+' did not happen':'Meeting alerts — nothing missed'}" aria-label="Meeting alerts">${ico('bell')}${n?`<span class="cnt-bad">${n}</span>`:''}</button><button class="btn" onclick="H.trkOpen('tracker')" style="display:inline-flex;align-items:center;gap:7px">${ico('chart')}Tracker</button>`}
+const trkOpt=(v,l,cur)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(l)}</option>`;
+const trkBar=(p,has)=>`<div class="pbar"><i style="width:${p}%;background:var(--${p>=75?'green':p>=40?'amber':'red'})"></i><span>${has?p+'%':'—'}</span></div>`;
+/* the tracker table: every month of the period, or one month with a column for each of its sessions */
+function trkTrackerHtml(d){
+  d=d||trkData();
+  if(!d.rows.length)return empty('No drivers loaded','The tracker fills in once the drivers have loaded from FleetGuard.','users');
+  const ym=d.months.includes(TRK.month)?TRK.month:'',q=TRK.q.trim().toLowerCase(),ns=x=>x.replace(/\s+/g,'');
+  const match=r=>{const h=(r.name+' '+r.truck).toLowerCase();return !q||h.includes(q)||ns(h).includes(ns(q))};
+  const who=x=>TRK.who==='all'||(TRK.who==='yes'?x.att>0:x.att===0),active=!!(q||TRK.who!=='all'||ym);
+  const count=(n,t)=>active?`<div class="fcount"><span>${n} of ${t} driver${t===1?'':'s'} shown</span><button class="btn sm" onclick="H.trkClear()">Clear filters</button></div>`:'';
+  const none=empty('No driver matches the filter','Change the name, the month or the attendance filter.','search');
+  const nm=r=>`<td><b>${esc(r.name)}</b>${r.former?' <span class="tiny">not in driver list</span>':''}</td><td class="mono">${esc(r.truck||'—')}</td>`;
+  if(ym){
+    const ses=d.ses.filter(s=>s.ym===ym);
+    let rows=d.rows.filter(r=>r.per[ym]).map(r=>({r,att:r.per[ym].att,held:r.per[ym].held,pct:r.per[ym].held?r.per[ym].att/r.per[ym].held:0}));
+    rows.sort((a,b)=>b.pct-a.pct||b.att-a.att||a.r.name.localeCompare(b.r.name));rows.forEach((x,i)=>{x.rank=i+1});
+    const tot=rows.length,nAtt=rows.filter(x=>x.att>0).length;
+    rows=rows.filter(x=>match(x.r)&&who(x));
+    const sum=`<p class="tiny" style="margin-bottom:10px"><b style="color:var(--text)">${esc(ymLong(ym))}</b> · ${ses.length} session${ses.length===1?'':'s'} held · <b style="color:var(--green)">${nAtt} attended</b> at least one · <b style="color:var(--red)">${tot-nAtt} did not attend</b>.</p>`;
+    if(!ses.length)return sum+count(rows.length,tot)+empty('No session was recorded in '+ymLong(ym),'Choose another month, or record the meeting on the Toolbox Meeting page.','cal');
+    return sum+count(rows.length,tot)+(rows.length?`<div class="tbl-wrap trk"><table><thead><tr><th>Rank</th><th>Driver name</th><th>Truck No</th>${ses.map(s=>`<th class="c" title="${esc(s.topic)}">${esc(fmtD(s.date).slice(0,6))}<div class="tiny" style="font-weight:500;text-transform:none;letter-spacing:0">${s.kind==='training'?'Training':'Toolbox'}</div></th>`).join('')}<th class="c">Attended</th><th class="c">Held</th><th>Attendance %</th></tr></thead>
+      <tbody>${rows.map(x=>{const p=Math.round(x.pct*100);return `<tr><td class="c">${x.rank}</td>${nm(x.r)}${ses.map(s=>`<td class="c">${x.r.hits.has(s.id)?`<span class="tk yes" title="Attended">${ico('check')}</span>`:'<span class="tk" title="Did not attend">—</span>'}</td>`).join('')}<td class="c"><b>${x.att}</b></td><td class="c">${x.held}</td><td>${trkBar(p,x.held>0)}</td></tr>`}).join('')}</tbody></table></div>`:none);
+  }
+  const listed=d.rows.filter(r=>r.held>0),avg=listed.length?Math.round(listed.reduce((a,r)=>a+r.pct,0)/listed.length*100):0;
+  d.rows.forEach((r,i)=>{r.rank=i+1});
+  const rows=d.rows.filter(r=>match(r)&&who(r));
+  return `<p class="tiny" style="margin-bottom:10px"><b style="color:var(--text)">${d.total} session${d.total===1?'':'s'}</b> held from ${esc(ymLong(TRK.from))} to ${esc(ymLong(TRK.to))} · ${listed.length} driver${listed.length===1?'':'s'} · average attendance <b style="color:var(--text)">${avg}%</b>. Attendance % = sessions attended ÷ sessions held in the months the driver is listed.</p>`+count(rows.length,d.rows.length)+
+    (rows.length?`<div class="tbl-wrap trk"><table><thead><tr><th>Rank</th><th>Driver name</th><th>Truck No</th>${d.months.map(m=>`<th class="c" title="${esc(ymLong(m))}">${ymShort(m)}</th>`).join('')}<th class="c">Attended</th><th class="c">Held</th><th>Attendance %</th></tr>
+      <tr class="held"><td></td><td colspan="2">Sessions held in month</td>${d.months.map(m=>`<td class="c">${d.heldBy[m]}</td>`).join('')}<td class="c">${d.total}</td><td class="c">${d.total}</td><td></td></tr></thead>
+      <tbody>${rows.map(r=>{const p=Math.round(r.pct*100);return `<tr><td class="c">${r.rank}</td>${nm(r)}${d.months.map(m=>`<td class="c">${r.per[m]?r.per[m].att:''}</td>`).join('')}<td class="c"><b>${r.att}</b></td><td class="c">${r.held}</td><td>${trkBar(p,r.held>0)}</td></tr>`}).join('')}</tbody></table></div>`:none);
+}
+/* the calendar list, after the search, the period and the status filter */
+const calGroup=k=>k==='moved'?'held':k==='today'?'upcoming':k;
+function calListHtml(){
+  const all=trkAllSessions(true),cal=list('calendar').filter(c=>dUTC(c.date)).sort((a,b)=>b.date.localeCompare(a.date)),f=TRK.cal;
+  if(!cal.length)return empty('No calendar yet','Upload the meeting calendar, or add the planned dates one by one.','cal');
+  const rows=cal.map(c=>({c,st:calStatus(c,all)})).filter(x=>inPeriod(x.c.date,f)&&fText(f,x.c.topic,fmtD(x.c.date),x.st.s?x.st.s.topic:'')&&(f.status==='all'||calGroup(x.st.k)===f.status));
+  const active=!!(f.q.trim()||f.period!=='all'||f.status!=='all');
+  return (active?`<div class="fcount"><span>${rows.length} of ${cal.length} shown</span><button class="btn sm" onclick="H.calClear()">Clear filters</button></div>`:'')+
+    (rows.length?`<div class="tbl-wrap trk"><table><thead><tr><th>Date</th><th>Planned topic</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(({c,st})=>{const held=!!st.s;
+      return `<tr><td style="white-space:nowrap"><b>${esc(fmtD(c.date))}</b><div class="tiny">Week of ${esc(wkLabel(wkStart(c.date)))}</div></td><td>${esc(c.topic||'—')}</td><td><span class="badge ${st.cls}">${esc(st.label)}</span></td><td style="text-align:right;white-space:nowrap"><button class="ib" title="Open the report" aria-label="Open the report" onclick="H.calView('${c.id}')">${ico('eye')}</button>${held?'':(st.k==='cancelled'?`<button class="ib" title="Put back on the calendar" aria-label="Put back on the calendar" onclick="H.calCancel('${c.id}',false)">${ico('check')}</button>`:`<button class="ib" title="Record this meeting" aria-label="Record this meeting" onclick="H.calRecord('${c.id}')">${ico('pencil')}</button><button class="ib" title="Mark as cancelled" aria-label="Mark as cancelled" onclick="H.calCancel('${c.id}',true)">${ico('x')}</button>`)+`<button class="ib del" title="Remove from the calendar" aria-label="Remove from the calendar" onclick="H.calDelete('${c.id}')">${ico('trash')}</button>`}</td></tr>`}).join('')}</tbody></table></div>`
+      :empty('No planned meeting matches the filter','Change the search, the period or the status.','search'));
+}
+function trkRender(){
+  const el=$('drawer');if(!el||!TRK.open)return;
+  const d=trkData(),cal=list('calendar').filter(c=>dUTC(c.date)),missed=calMissed();
+  if(!d.months.includes(TRK.month))TRK.month='';
+  const tab=(k,l,n)=>`<button class="pill ${TRK.tab===k?'on':''}" onclick="H.trkTab('${k}')">${l}${n!==undefined?`<span class="n">${n}</span>`:''}</button>`;
+  let body='';
+  if(TRK.tab==='tracker'){
+    body=`<div class="fbar"><div class="fsearch">${ico('search')}<input type="search" placeholder="Find a driver by name or truck…" value="${esc(TRK.q)}" oninput="H.trkQ(this.value)" aria-label="Find a driver"></div>
+        <select onchange="H.trkSet('month',this.value)" aria-label="Month">${trkOpt('','All months',TRK.month)}${d.months.slice().reverse().map(m=>trkOpt(m,ymLong(m),TRK.month)).join('')}</select>
+        <select onchange="H.trkSet('who',this.value)" aria-label="Attendance">${trkOpt('all','All drivers',TRK.who)}${trkOpt('yes','Attended',TRK.who)}${trkOpt('no','Did not attend',TRK.who)}</select></div>
+      <div class="fbar"><label class="tiny" for="trk_f">Period from</label><input type="month" id="trk_f" value="${esc(TRK.from)}" onchange="H.trkSet('from',this.value)"><label class="tiny" for="trk_t">to</label><input type="month" id="trk_t" value="${esc(TRK.to)}" onchange="H.trkSet('to',this.value)">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px"><input type="checkbox" ${TRK.train?'checked':''} onchange="H.trkSet('train',this.checked)">Include trainings</label>
+        <button class="btn pri" id="trkXl" style="margin-left:auto;display:inline-flex;align-items:center;gap:7px" onclick="H.trkExport()">${ico('download')}Export Excel</button></div>
+      <div id="trkRes">${trkTrackerHtml(d)}</div>`;
+  }else if(TRK.tab==='calendar'){
+    const pv=TRK.preview,f=TRK.cal;
+    body=`<div class="fbar"><div class="fsearch">${ico('search')}<input type="search" placeholder="Search a topic…" value="${esc(f.q)}" oninput="H.calQ(this.value)" aria-label="Search a topic"></div>
+        <select onchange="H.calF('period',this.value)" aria-label="Period">${[['all','All dates'],['today','Today'],['week','This week'],['month','This month'],['year','This year'],['custom','Custom range']].map(o=>trkOpt(o[0],o[1],f.period)).join('')}</select>
+        ${f.period==='custom'?`<input type="date" value="${esc(f.from)}" onchange="H.calF('from',this.value)" aria-label="From date"><span class="tiny">to</span><input type="date" value="${esc(f.to)}" onchange="H.calF('to',this.value)" aria-label="To date">`:''}
+        <select onchange="H.calF('status',this.value)" aria-label="Status">${[['all','All statuses'],['held','Held'],['missed','Missed'],['upcoming','Upcoming'],['cancelled','Cancelled']].map(o=>trkOpt(o[0],o[1],f.status)).join('')}</select>
+        <span style="display:inline-flex;gap:6px"><button class="icon-btn bd" title="Download a blank calendar file" aria-label="Download a blank calendar file" onclick="H.calTemplate()">${ico('fileDown')}</button><button class="icon-btn bd" title="Upload the calendar (.xlsx or .csv)" aria-label="Upload the calendar" onclick="document.getElementById('calFile').click()">${ico('upload')}</button><input type="file" id="calFile" hidden accept=".xlsx,.csv" onchange="H.calUpload(this)"></span></div>
+      ${pv?`<div class="banner" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>${esc(pv.name)}</b>: ${pv.all} date${pv.all===1?'':'s'} found, <b>${pv.fresh.length} new</b>${pv.fresh.length?' ('+esc(fmtD(pv.fresh[0].date))+' to '+esc(fmtD(pv.fresh[pv.fresh.length-1].date))+')':''}.</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" onclick="H.calPreview(false)">Cancel</button>${pv.fresh.length?`<button class="btn pri sm" onclick="H.calPreview(true)">Add ${pv.fresh.length} to the calendar</button>`:''}</span></div>`:''}
+      <div class="cal-add"><input type="date" id="cal_d" aria-label="Planned date"><input id="cal_t" placeholder="Add one planned date — topic, e.g. Defensive driving" aria-label="Topic"><button class="btn" onclick="H.calAdd()">Add to calendar</button></div>
+      <div id="calRes">${calListHtml()}</div>`;
+  }else{
+    body=missed.length?`<p class="tiny" style="margin-bottom:10px">These meetings were on the calendar, their day has passed and no meeting was recorded that week.</p>`+missed.map(c=>`<div class="file" style="border-left:4px solid var(--red)"><span class="thumb pdf">${esc(dmy(c.date).slice(0,5))}</span><span class="nm">${esc(c.topic||'Planned meeting')}<small>Planned for ${esc(fmtD(c.date))} · week of ${esc(wkLabel(wkStart(c.date)))} · did not happen</small></span><button class="ib" title="Open the report" aria-label="Open the report" onclick="H.calView('${c.id}')">${ico('eye')}</button><button class="btn sm pri" onclick="H.calRecord('${c.id}')">Record it</button><button class="btn sm" onclick="H.calCancel('${c.id}',true)">It was cancelled</button></div>`).join('')
+      :empty('No missed meetings','Every planned meeting up to today was held, moved within its week, or cancelled.','check');
+  }
+  el.innerHTML=`<div class="dr-h"><div><h2>Driver attendance tracker</h2><p class="tiny">Toolbox meetings${TRK.train?' and trainings':''} · who attended, month by month</p></div><button onclick="H.trkClose()" aria-label="Close" style="border:none;background:none;font-size:24px;color:var(--text3);margin-left:auto">×</button></div>
+    <div class="dr-b"><div class="pills">${tab('tracker','Tracker')}${tab('calendar','Calendar',cal.length)}${tab('alerts','Alerts',missed.length)}</div>${body}</div>`;
+}
+/* ---- a planned meeting as a print-ready report on the letterhead: the meeting itself when it was held, the plan when it was not ---- */
+function mtgPaperHtml(c,st){
+  const e=t=>esc(t||''),dash=t=>t?e(t):'—',s=st.s,box=(t,txt)=>`<div class="p-h">${t}</div><div class="p-area">${e(txt)}</div>`;
+  const tbl=rows=>`<table class="p-tbl" style="margin-top:0"><tbody>${rows.map(a=>`<tr><td class="k">${a[0]}</td><td>${dash(a[1])}</td><td class="k">${a[2]}</td><td>${dash(a[3])}</td></tr>`).join('')}</tbody></table>`;
+  const sign=roles=>`<div class="p-h">Signed</div><table class="p-tbl p-sign joined" style="margin-top:0"><thead><tr><th style="width:26%;text-align:left">Role</th><th>Name</th><th style="width:20%">Date</th><th style="width:24%">Signature</th></tr></thead><tbody>${roles.map(r=>`<tr><td class="k">${r}</td><td></td><td></td><td></td></tr>`).join('')}</tbody></table>`;
+  const wk='Week of '+wkLabel(wkStart(c.date))+' '+ymLong(wkMonth(c.date));
+  if(!s){
+    const t=st.k==='missed'?'NOT HELD':st.k==='cancelled'?'CANCELLED':'UPCOMING';
+    return `<div class="paper" id="mtgPaper">${LETTERHEAD}<div class="p-title">PLANNED TOOLBOX MEETING — ${t}</div>
+      <div class="p-ref"><span><b>Planned date:</b> ${e(fmtD(c.date))}</span><span><b>Printed:</b> ${e(fmtD(today()))}</span></div>
+      ${tbl([['Planned date',fmtD(c.date),'Week',wk],['Planned topic',c.topic,'Status',st.label],['Put on calendar by',c.createdBy,'Calendar file',c.source],...(c.cancelled?[['Cancelled by',c.cancelledBy,'Cancelled on',c.cancelledAt?fmtD(ymd(new Date(c.cancelledAt))):'']]:[])])}
+      ${st.k==='upcoming'||st.k==='today'?box('Preparation notes',''):box(st.k==='cancelled'?'Reason the meeting was cancelled':'Reason the meeting did not happen','')+box('Corrective action / new date','')}
+      ${sign(['HSSE','Operations Manager'])}</div>`;
+  }
+  const tr=s.kind==='training',r=S[tr?'trainings':'toolbox'][s.id]||{},att=asArr(r.attendees),acts=asArr(r.actionItems),other=r.membersNote||(!att.length&&r.membersPresent)||'';
+  const truck=a=>{if(a.type==='staff')return 'Staff';const d=a.idx!=null&&FB.drivers.find(x=>x&&x._idx===Number(a.idx));return (d&&d.license_plate)||''};
+  return `<div class="paper" id="mtgPaper">${LETTERHEAD}<div class="p-title">${tr?'TRAINING SESSION':'TOOLBOX MEETING'} REPORT</div>
+    <div class="p-ref"><span><b>Planned date:</b> ${e(fmtD(c.date))}</span><span><b>Recorded by:</b> ${dash(r.createdBy)}</span></div>
+    ${tbl([['Date held',fmtD(s.date),'Week',wk],['Topic',s.topic,'Status',st.label],['Planned topic',c.topic,'Attended',att.length+(att.length===1?' person':' people')]].concat(tr&&r.provider?[['Provider',r.provider,'','']]:[]))}
+    ${box(tr?'About this training':'Brief / report summary',tr?r.details:r.summary)}
+    <div class="p-h">Attendance (${att.length})</div>
+    <table class="p-tbl joined" style="margin-top:0"><thead><tr><th style="width:44px">No</th><th style="text-align:left">Name</th><th style="width:22%">Truck No</th><th style="width:26%">Signature</th></tr></thead><tbody>${att.length?att.map((a,i)=>`<tr><td class="c">${i+1}</td><td>${e(a.name)}</td><td class="c">${e(truck(a))}</td><td></td></tr>`).join(''):'<tr><td colspan="4" class="c">No drivers ticked.</td></tr>'}</tbody></table>
+    ${other?box('Other members present',other):''}
+    ${acts.length?`<div class="p-h">Action items</div><table class="p-tbl joined" style="margin-top:0"><thead><tr><th style="text-align:left">Action</th><th style="width:20%">Owner</th><th style="width:16%">Due</th><th style="width:14%">Status</th></tr></thead><tbody>${acts.map(a=>`<tr><td>${e(a.text)}</td><td>${e(a.owner)}</td><td class="c">${a.dueDate?e(fmtD(a.dueDate)):''}</td><td class="c">${a.done?'Done':'Open'}</td></tr>`).join('')}</tbody></table>`:''}
+    ${sign([tr?'Trainer':'Conducted by','HSSE','Operations Manager'])}</div>`;
+}
+function calView(id){
+  const c=S.calendar[id];if(!c)return;const st=calStatus(c),s=st.s,col=s?(s.kind==='training'?'trainings':'toolbox'):'';
+  FORM={view:{cal:id}};
+  modal(`<div class="modal-h"><h2>${esc(s?s.topic:(c.topic||'Planned meeting'))}<span class="sub">${esc(fmtD(c.date))} · ${esc(st.label)}</span></h2>
+      <button class="icon-btn" onclick="H.mtgPrint()" title="Print" aria-label="Print">${ico('printer')}</button>
+      <button class="icon-btn" onclick="H.mtgDownload()" title="Download PDF" aria-label="Download PDF" id="dlBtn">${ico('download')}</button></div>
+    <div class="modal-b paper-wrap">${mtgPaperHtml(c,st)}</div>
+    <div class="modal-f icons"><button class="ib del" title="Remove from the calendar" aria-label="Remove from the calendar" onclick="H.calDelete('${id}')">${ico('trash')}</button>${s?`<button class="ib" title="Edit the meeting" aria-label="Edit the meeting" onclick="H.form('${col}','${s.id}')">${ico('pencil')}</button>`:st.k==='cancelled'?'':`<button class="ib" title="Record this meeting" aria-label="Record this meeting" onclick="H.calRecord('${id}')">${ico('pencil')}</button>`}<button class="ib" title="Close" aria-label="Close" onclick="H.close()">${ico('x')}</button></div>`,true);
+}
+/* ---- Excel export, laid out like Driver_Training_Attendance.xlsx ---- */
+async function trkExport(){
+  const XL=await loadExcel(),d=trkData(),wb=new XL.Workbook();wb.creator='3 RAG HSE';wb.created=new Date();
+  const thin={style:'thin',color:{argb:'FF000000'}},box={top:thin,left:thin,bottom:thin,right:thin},fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+  const TICK='☑  Yes     ',TITLE='DRIVER TRAINING SESSIONS (INCLUDING TOOLBOX MEETINGS)',mid={vertical:'middle',horizontal:'center',wrapText:true};
+  const col=n=>{let s='';while(n>0){s=String.fromCharCode(65+(n-1)%26)+s;n=Math.floor((n-1)/26)}return s};
+  const put=(ws,r,c,v,o)=>{const cell=ws.getCell(r,c);cell.value=v;if(o)Object.assign(cell,o);return cell};
+  const roster=d.rows.slice().sort((a,b)=>(!a.truck-!b.truck)||String(a.truck).localeCompare(String(b.truck))||a.name.localeCompare(b.name));   /* by truck number; drivers with no truck last */
+  const head={font:{bold:true},border:box,fill:fill('FFD9E1F2')},grey=fill('FFF3F4F6');
+  /* SUMMARY: one column pair per month, a tick where the driver attended at least once */
+  let ws=wb.addWorksheet('SUMMARY');ws.columns=[{width:5.8},{width:10},{width:2.1},{width:13.1},{width:13.1}].concat(d.months.flatMap(()=>[{width:5.6},{width:5.6}]));
+  put(ws,6,5,TITLE,{font:{bold:true,size:12}});
+  d.months.forEach((m,i)=>{const c=6+i*2;ws.mergeCells(7,c,7,c+1);put(ws,7,c,MON_LONG[+m.slice(5,7)-1],{font:{bold:true},alignment:mid,fill:fill('FFD9E1F2'),border:box});ws.getCell(7,c+1).border=box});
+  put(ws,8,2,'Truck No',head);ws.mergeCells(8,4,8,5);put(ws,8,4,'Driver Name',head);ws.getCell(8,5).border=box;
+  roster.forEach((r,i)=>{const row=9+i;put(ws,row,1,i+1,{alignment:mid});put(ws,row,2,r.truck,{border:box});ws.mergeCells(row,4,row,5);put(ws,row,4,r.name,{border:box});ws.getCell(row,5).border=box;
+    d.months.forEach((m,k)=>{const c=6+k*2;ws.mergeCells(row,c,row,c+1);put(ws,row,c,r.per[m]&&r.per[m].att?TICK:'',{alignment:mid,border:box,font:{color:{argb:'FF15803D'},bold:true}});ws.getCell(row,c+1).border=box})});
+  let nr=9+roster.length+2;put(ws,nr,4,'NOTES: ',{font:{bold:true}});put(ws,nr+1,4,`A tick means the driver attended at least one session in that month. Generated from the HSE page on ${dmy(today())}.`);
+  /* Tracker: ranked by attendance % */
+  ws=wb.addWorksheet('Tracker');const nM=d.months.length,cA=4+nM,cH=5+nM,cP=6+nM;
+  ws.columns=[{width:6},{width:32},{width:16}].concat(d.months.map(()=>({width:6.5})),[{width:11},{width:10},{width:13}]);
+  put(ws,1,1,'DRIVER TOOLBOX MEETING / TRAINING ATTENDANCE TRACKER',{font:{bold:true,size:14}});
+  put(ws,2,1,`${ymLong(TRK.from)} – ${ymLong(TRK.to)} · sorted by attendance %, highest first · Attendance % = sessions attended ÷ sessions held in the months the driver is listed`,{font:{size:9,color:{argb:'FF6B7280'}}});
+  ['Rank','Driver Name','Truck No (latest)'].concat(d.months.map(ymShort),['Sessions Attended','Sessions Held','Attendance %']).forEach((h,i)=>put(ws,4,i+1,h,{font:{bold:true,color:{argb:'FFFFFFFF'}},fill:fill('FF1F2937'),alignment:mid,border:box}));
+  ws.getRow(4).height=30;
+  for(let c=1;c<=cP;c++)put(ws,5,c,'',{border:box,fill:grey,alignment:mid,font:{bold:true}});
+  ws.getCell(5,2).value='Sessions held in month';ws.getCell(5,2).alignment={horizontal:'left'};
+  d.months.forEach((m,i)=>{ws.getCell(5,4+i).value=d.heldBy[m]});ws.getCell(5,cA).value=d.total;ws.getCell(5,cH).value=d.total;
+  d.rows.forEach((r,i)=>{const row=6+i,z=i%2?fill('FFF9FAFB'):fill('FFFFFFFF');
+    put(ws,row,1,i+1,{alignment:mid,border:box,fill:z});put(ws,row,2,r.name,{border:box,fill:z});put(ws,row,3,r.truck,{border:box,fill:z});
+    d.months.forEach((m,k)=>put(ws,row,4+k,r.per[m]?r.per[m].att:'',{alignment:mid,border:box,fill:z}));
+    put(ws,row,cA,{formula:`SUM(${col(4)}${row}:${col(3+nM)}${row})`,result:r.att},{alignment:mid,border:box,fill:z,font:{bold:true}});put(ws,row,cH,r.held,{alignment:mid,border:box,fill:z});
+    put(ws,row,cP,{formula:`IF(${col(cH)}${row}=0,0,${col(cA)}${row}/${col(cH)}${row})`,result:r.pct},{alignment:mid,border:box,numFmt:'0%',font:{bold:true,color:{argb:r.pct>=.75?'FF15803D':r.pct>=.4?'FFB45309':'FFDC2626'}},fill:z})});
+  ws.autoFilter={from:{row:4,column:1},to:{row:5+Math.max(1,d.rows.length),column:cP}};ws.views=[{state:'frozen',ySplit:5,xSplit:3}];
+  nr=6+d.rows.length+1;put(ws,nr,2,'NOTES',{font:{bold:true}});
+  [`• Source: the meetings${TRK.train?' and trainings':''} recorded on the HSE page. Exported on ${dmy(today())}.`,'• A session = one recorded toolbox meeting'+(TRK.train?' or training session':'')+'. Weeks run Monday to Saturday and belong to the month that holds their Thursday.','• A blank month means the driver is not listed for that month (hired later, or no longer in the driver list); those months are left out of that driver\'s Sessions Held.','• Row order is fixed at export. If you change figures in this file, re-sort on the Attendance % filter.'].forEach((t,i)=>put(ws,nr+1+i,2,t,{font:{size:9}}));
+  /* one sheet per month: Week 1…n, a column for every session of the week (at least two, as on the company file) */
+  const used=new Set(['SUMMARY','Tracker']);
+  d.months.forEach(ym=>{
+    let name=ymLong(ym);while(used.has(name))name+=' ';used.add(name);
+    const ws=wb.addWorksheet(name),weeks=weeksOf(ym).map(mon=>({mon,ses:d.ses.filter(s=>s.ym===ym&&s.wk===mon)})),widths=[{width:5.8},{width:10},{width:2.7},{width:13.1},{width:13.1}];
+    let c=6;weeks.forEach(w=>{w.c=c;w.n=Math.max(2,w.ses.length);for(let i=0;i<w.n;i++)widths.push({width:10.9});c+=w.n});ws.columns=widths;
+    put(ws,6,5,TITLE,{font:{bold:true,size:12}});
+    weeks.forEach((w,i)=>{ws.mergeCells(7,w.c,7,w.c+w.n-1);put(ws,7,w.c,'Week '+(i+1),{font:{bold:true},alignment:mid,fill:fill('FFD9E1F2'),border:box});ws.mergeCells(8,w.c,8,w.c+w.n-1);put(ws,8,w.c,' '+wkLabel(w.mon)+' ',{font:{bold:true},alignment:mid,fill:fill('FFEEF2F9'),border:box});
+      for(let k=0;k<w.n;k++){ws.getCell(7,w.c+k).border=box;ws.getCell(8,w.c+k).border=box;put(ws,9,w.c+k,w.ses[k]?dmy(w.ses[k].date).slice(0,5):'',{alignment:mid,border:box,font:{size:9,color:{argb:'FF6B7280'}}})}});
+    put(ws,9,2,'Truck No',head);ws.mergeCells(9,4,9,5);put(ws,9,4,'Driver Name',head);ws.getCell(9,5).border=box;
+    const listed=roster.filter(r=>r.per[ym]);
+    listed.forEach((r,i)=>{const row=10+i;put(ws,row,1,i+1,{alignment:mid});put(ws,row,2,r.truck,{border:box});ws.mergeCells(row,4,row,5);put(ws,row,4,r.name,{border:box});ws.getCell(row,5).border=box;
+      weeks.forEach(w=>{for(let k=0;k<w.n;k++){const s=w.ses[k];put(ws,row,w.c+k,s&&r.hits.has(s.id)?TICK:'',{alignment:mid,border:box,font:{color:{argb:'FF15803D'},bold:true}})}})});
+    const nr=10+listed.length+1;put(ws,nr,4,'NOTES: ',{font:{bold:true}});
+    const notes=d.ses.filter(s=>s.ym===ym).sort((a,b)=>b.date.localeCompare(a.date));
+    (notes.length?notes.map(s=>`${s.kind==='training'?'Training':'ToolBox Meeting'} (Date ${dmy(s.date)}) -  ${s.topic}`):['No session was recorded in this month.']).forEach((t,i)=>put(ws,nr+1+i,4,t));
+  });
+  const buf=await wb.xlsx.writeBuffer(),blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  return {blob,name:`Driver_Training_Attendance_${TRK.from}_to_${TRK.to}.xlsx`,sheets:wb.worksheets.map(w=>w.name)};
+}
+function saveBlob(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+const TRK_H={
+  trkOpen(tab){TRK.open=true;if(tab)TRK.tab=tab;trkDefaults();$('drOv').classList.add('on');trkRender();requestAnimationFrame(()=>$('drOv').classList.add('in'))},
+  trkClose(){TRK.open=false;TRK.preview=null;$('drOv').classList.remove('in');setTimeout(()=>{if(!TRK.open){$('drOv').classList.remove('on');$('drawer').innerHTML=''}},220);renderMain()},
+  trkTab(t){TRK.tab=t;trkRender()},
+  trkSet(k,v){if(k==='train')TRK.train=!!v;else if(k==='month'||k==='who')TRK[k]=v;else if(/^\d{4}-\d{2}$/.test(v)){TRK[k]=v;if(TRK.from>TRK.to){if(k==='from')TRK.to=v;else TRK.from=v}}trkRender()},
+  trkQ(v){TRK.q=v;const e=$('trkRes');if(e)e.innerHTML=trkTrackerHtml()},
+  trkClear(){TRK.q='';TRK.month='';TRK.who='all';trkRender()},
+  calQ(v){TRK.cal.q=v;const e=$('calRes');if(e)e.innerHTML=calListHtml()},
+  calF(k,v){TRK.cal[k]=v;trkRender()},
+  calClear(){Object.assign(TRK.cal,{q:'',period:'all',from:'',to:'',status:'all'});trkRender()},
+  calView,mtgPrint(){window.print()},
+  async mtgDownload(){const c=FORM&&FORM.view&&S.calendar[FORM.view.cal],el=$('mtgPaper');if(!c||!el)return;const b=$('dlBtn');if(b)b.disabled=true;toast('Preparing the PDF…');
+    try{await pdfFrom(el,`Meeting_${c.date}_${String(c.topic||'report').replace(/[^A-Za-z0-9]+/g,'-').slice(0,40)}.pdf`);toast('PDF downloaded')}catch(e){toast('PDF not made ('+(e&&e.message||e)+'). Use Print and choose "Save as PDF".')}
+    if(b)b.disabled=false},
+  async trkExport(){const b=$('trkXl');if(b)b.disabled=true;toast('Preparing the Excel file…');
+    try{const x=await trkExport();saveBlob(x.blob,x.name);toast('Excel file downloaded')}catch(e){toast('Excel file not made: '+(e&&e.message||e))}if($('trkXl'))$('trkXl').disabled=false},
+  async calUpload(inp){const f=inp.files[0];inp.value='';if(!f)return;toast('Reading the calendar…');
+    try{const found=await calReadFile(f),have=new Set(list('calendar').map(calKey)),seen=new Set(),fresh=[];
+      found.forEach(c=>{const k=calKey(c);if(!have.has(k)&&!seen.has(k)){seen.add(k);fresh.push(c)}});fresh.sort((a,b)=>a.date.localeCompare(b.date));
+      if(!found.length){toast('No dates were found in that file. Put one planned date per row.');return}
+      TRK.preview={name:f.name,all:found.length,fresh};TRK.tab='calendar';trkRender()}
+    catch(e){toast('The calendar could not be read: '+(e&&e.message||e))}},
+  async calPreview(add){const pv=TRK.preview;TRK.preview=null;if(!add||!pv){trkRender();return}
+    try{for(const c of pv.fresh)await put('calendar',{id:newId('cal'),date:c.date,topic:c.topic||'',source:pv.name,createdAt:Date.now(),createdBy:who()});toast(`${pv.fresh.length} date${pv.fresh.length===1?'':'s'} added to the calendar`)}catch(e){toast('Not saved: '+(e&&e.message||e))}
+    trkRender();renderMain()},
+  async calAdd(){const d=$('cal_d').value,t=$('cal_t').value.trim();if(!d){toast('Choose the date.');return}
+    if(list('calendar').some(c=>calKey(c)===calKey({date:d,topic:t}))){toast('That date and topic are already on the calendar.');return}
+    try{await put('calendar',{id:newId('cal'),date:d,topic:t,createdAt:Date.now(),createdBy:who()});toast('Added to the calendar')}catch(e){toast('Not saved: '+(e&&e.message||e))}trkRender();renderMain()},
+  async calCancel(id,on){const c=S.calendar[id];if(!c)return;try{await put('calendar',{...c,cancelled:!!on,cancelledAt:on?Date.now():0,cancelledBy:on?who():''});toast(on?'Marked as cancelled':'Back on the calendar')}catch(e){toast('Not saved: '+(e&&e.message||e))}if(FORM&&FORM.view&&FORM.view.cal===id)calView(id);trkRender();renderMain()},
+  async calDelete(id){const c=S.calendar[id];if(!c||!await ask(`Remove ${fmtD(c.date)}${c.topic?' ('+c.topic+')':''} from the calendar?`,'Remove'))return;try{await del('calendar',id);toast('Removed from the calendar')}catch(e){toast('Not removed: '+(e&&e.message||e))}if(FORM&&FORM.view&&FORM.view.cal===id)closeModal();else{trkRender();renderMain()}},
+  calRecord(id){const c=S.calendar[id];if(c)openForm('toolbox',null,{date:c.date,topic:c.topic||''})},
+  async calTemplate(){try{const XL=await loadExcel(),wb=new XL.Workbook(),ws=wb.addWorksheet('Calendar');ws.columns=[{header:'Date',width:14},{header:'Topic',width:48}];ws.getRow(1).font={bold:true};
+      const t=dUTC(wkStart(today()));[1,2,3,4].forEach(i=>ws.addRow([addD(t,i*7+2),'']));ws.getColumn(1).numFmt='dd-mm-yyyy';saveBlob(new Blob([await wb.xlsx.writeBuffer()]),'Meeting_calendar.xlsx')}catch(e){toast('File not made: '+(e&&e.message||e))}}
+};
+
 /* ---------- modal pieces ---------- */
 function modal(html,wide){$('modal').classList.toggle('wide',!!wide);$('modal').innerHTML=html;$('ov').classList.add('on');$('ov').scrollTop=0}
-function closeModal(){$('ov').classList.remove('on');$('modal').innerHTML='';FORM=null;render()}
+function closeModal(){$('ov').classList.remove('on');$('modal').innerHTML='';FORM=null;render();trkRender()}
 /* A small picture of the file on the left: the image itself, Google Drive's own preview of the file when it is on Drive,
    and otherwise a tile with the file type. If the preview cannot be loaded the tile stays. */
 function driveId(f){if(f.driveId)return String(f.driveId);const m=/\/d\/([A-Za-z0-9_-]{10,})|[?&]id=([A-Za-z0-9_-]{10,})/.exec(String(f.url||''));return m?(m[1]||m[2]):''}
@@ -957,11 +1285,11 @@ const DEF={
   policies:{noun:'rule / policy',title:r=>r.title,slots:[['f_doc','']],people:false},
   trainings:{noun:'training session',title:r=>r.title,slots:[['f_doc','']],people:true}
 };
-function openForm(col,id){
+function openForm(col,id,pre){
   const r=id?S[col][id]:null,d=DEF[col];
   FORM={col,id:id||null,files:asArr(r&&r.files).map(f=>({...f})),picked:new Set(asArr(r&&r.attendees).filter(a=>a.idx!=null).map(a=>String(a.idx)))};
   let f='';
-  if(col==='toolbox')f=`<div class="row2"><div><label class="fl" for="f_date">Date of meeting</label><input type="date" id="f_date" value="${esc(r?r.date:today())}"></div><div><label class="fl" for="f_title">Topic</label><input id="f_title" value="${esc(r?r.topic:'')}" placeholder="e.g. Safe following distance"></div></div>
+  if(col==='toolbox')f=`<div class="row2"><div><label class="fl" for="f_date">Date of meeting</label><input type="date" id="f_date" value="${esc(r?r.date:(pre&&pre.date)||today())}"></div><div><label class="fl" for="f_title">Topic</label><input id="f_title" value="${esc(r?r.topic:(pre&&pre.topic)||'')}" placeholder="e.g. Safe following distance"></div></div>
     <label class="fl" for="f_text">Brief / report summary</label><textarea id="f_text" placeholder="What was discussed and agreed">${esc(r?r.summary:'')}</textarea>
     ${fileInput('f_topic','Topic document')}${fileInput('f_att','Attendance list')}`;
   if(col==='policies')f=`<div class="row2"><div><label class="fl" for="f_type">Type</label><select id="f_type"><option ${r&&r.type==='Policy'?'':'selected'}>Rule</option><option ${r&&r.type==='Policy'?'selected':''}>Policy</option></select></div><div><label class="fl" for="f_title">Title</label><input id="f_title" value="${esc(r?r.title:'')}" placeholder="e.g. No mobile phone while driving"></div></div>
@@ -1063,6 +1391,13 @@ async function vehSave(){
   if(v.defects)rec.defects=val('defects');
   if(v.sign)rec.sign=v.sign.map(f=>({role:f[1],name:val(f[0]),date:val(f[0]+'_d')}));
   if(v.verdict){const c=document.querySelector('input[name=v_verdict]:checked');if(!c)return fail('Tick one: OK to load or Rejected.');rec.verdict=c.value}
+  /* for the driver's card in FleetGuard: which driver this was (their record number, which never changes), and for a truck
+     inspection the trailer the truck had on that day — kept with the record, so moving the trailer later does not change it */
+  {const pk=x=>String(x||'').replace(/\s+/g,'').toUpperCase(),low=x=>String(x||'').trim().toLowerCase();
+   const nm=low(rec.driver||((rec.sign||[]).find(s=>s.role==='Driver')||{}).name),t=FB.trucks.find(x=>pk(x.plate)===pk(rec.plate));
+   const d=nm?FB.drivers.find(x=>low(x.name)===nm):FB.drivers.find(x=>x.license_plate&&pk(x.license_plate)===pk(rec.plate));
+   if(d&&d._idx!=null)rec.driverIdx=d._idx;
+   if(kind!=='safeToLoad'&&!rec.trailer){const tr=(t&&t.trailer)||(d&&d.custom&&d.custom.Trailer)||'';if(tr)rec.trailer=tr}}
   btn.disabled=true;
   try{await put(v.col,rec);const nos=items.filter(i=>i.ans==='no').length;closeModal();
     toast(v.verdict?(rec.verdict==='ok'?'Saved · OK to load':'Saved · Rejected'):`Saved · ${nos?nos+' item'+(nos===1?'':'s')+' marked No':'no defects'}`)}
@@ -1245,7 +1580,9 @@ let ovDown=null;
 ['ov','ov2'].forEach(id=>{const o=$(id);
   o.addEventListener('mousedown',e=>{ovDown=e.target});
   o.addEventListener('click',e=>{if(e.target!==o||ovDown!==o)return;if(id==='ov2')$('askNo').click();else closeModal()})});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('ov2').classList.contains('on'))$('askNo').click();else if($('ov').classList.contains('on'))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('ov2').classList.contains('on'))$('askNo').click();else if($('ov').classList.contains('on'))closeModal();else if(TRK.open)H.trkClose()});
+Object.assign(H,TRK_H);
+$('drOv').addEventListener('mousedown',e=>{if(e.target===$('drOv'))H.trkClose()});
 window.H=H;
 if(DEMO){enterDemo();render()}else{render();connect()}
 </script>
